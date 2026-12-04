@@ -81,6 +81,27 @@ const ILLUSTREES = {
   'Tricking': [{titre: 'Tricking : version dessinée', info: 'Les séances A et B avec une fiche dessinée par exercice', href: 'seances/tricking.html'}]
 };
 
+// Ressources (vidéos) par sport : affichées repliées en haut de la page du sport.
+// Sans lien exact, le lien ouvre une recherche YouTube sur le titre et la chaîne.
+const RESSOURCES = {
+  'Street workout': {source: 'Sélection de matt_breizh', items: [
+    {titre: 'Passer de geek à champion de callisthénie : l’incroyable histoire d’Iliesse Belasri', par: 'kourmel_yonko'},
+    {titre: 'Valentin Otz révèle ses secrets pour apprendre la full planche', par: 'amauryvermeersch_'},
+    {titre: 'Il y a 2 ans il n’était personne, aujourd’hui il fait partie du top monde (avec melvyn.sw)', par: 'matt_breizh'},
+    {titre: 'Les 7 lois de la force : la théorie qui change tout', par: 'adri1_sw'},
+    {titre: 'The Strongest Athlete You’ve Never Heard Of (Until Now)', par: 'nicky.lyan'},
+    {titre: 'Les fondamentaux oubliés qui freinent ta progression en callisthénie', par: 'matt_breizh'},
+    {titre: 'The Only Calisthenics Pre-Workout You Will Ever Need', par: 'nicky.lyan'}]}
+};
+function ressourcesHtml(sport) {
+  const r = RESSOURCES[sport]; if (!r) return '';
+  const lien = x => x.url || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.titre + ' ' + x.par);
+  return `<details class="ressources"><summary>📺 Ressources <span>${r.items.length} vidéos</span></summary>
+    ${r.source ? `<p class="meta">${esc(r.source)}</p>` : ''}
+    <ol>${r.items.map(x => `<li><a href="${esc(lien(x))}" target="_blank" rel="noopener"><b>${esc(x.titre)}</b><small>${esc(x.par)} · ${x.url ? 'voir la vidéo' : 'chercher sur YouTube'} ↗</small></a></li>`).join('')}</ol>
+  </details>`;
+}
+
 // Accueil : tous les sports en tuiles. Un sport ouvert : ses filtres par type, puis ses séances.
 function renderSeances() {
   if (seFilter !== 'Tous' && !SPORTS[seFilter]) seFilter = 'Tous';
@@ -108,7 +129,7 @@ function renderSeances() {
   const rank = s => Math.min(99, ...(s.tags || []).map(g => (order.indexOf(g) + 1) || 99));
   list = list.slice().sort((x, y) => rank(x) - rank(y) || x.titre.localeCompare(y.titre, 'fr', {numeric: true}));
   const illus = seTag ? [] : (ILLUSTREES[seFilter] || []);
-  $('seList').innerHTML = (seTag ? '' : programmesHtml(seFilter)) + illus.map(x => `<a class="disc illus" href="${x.href}">
+  $('seList').innerHTML = (seTag ? '' : ressourcesHtml(seFilter) + programmesHtml(seFilter)) + illus.map(x => `<a class="disc illus" href="${x.href}">
       <span class="emo" aria-hidden="true">${sportOf(seFilter).emo}</span>
       <span class="dtxt"><b>${esc(x.titre)}</b><small>${esc(x.info)}</small><span class="tagline"><i>Illustrée</i></span></span>
       <span class="go" aria-hidden="true">→</span></a>`).join('') +
