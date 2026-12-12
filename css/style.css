@@ -488,46 +488,69 @@ details.desc>p{margin:0}
 .barrehead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
 .barrehead h3,.barrehead h4{margin:0}
 .nivsel{display:flex;gap:6px}
-.barre h4{margin:18px 0 6px;font-size:1rem}
-.barre h4 small{font-weight:400;color:var(--encre-douce);font-size:.8rem;margin-left:6px}
+.barre h4{margin:0 0 8px;font-size:1rem}
+.meta.mini{font-size:.78rem;margin-top:6px}
 
-.trlist{list-style:none;margin:0;padding:0}
-.trlist li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:var(--trait-fin) solid var(--encre)}
-.trlist li:first-child{border-top:0}
-.trtxt{flex:1;min-width:0}
-.trtxt b{display:block;font-size:1rem}
-.trtxt small{color:var(--encre-douce);font-size:.8rem}
-.trcnt{display:flex;align-items:center;gap:8px;flex:none}
-.trcnt b{font-family:var(--f-titre);font-weight:400;font-size:1.3rem;min-width:1.4em;text-align:center}
-.trcnt .btn{min-width:46px;min-height:46px;padding:0;font-size:1.3rem}
-.trcnt .btn.plus{background:var(--electrique);color:#fff;border-color:var(--electrique)}
+/* Le chiffre du jour, lisible d'un coup d'oeil */
+.aujourd{display:flex;align-items:baseline;gap:18px;margin:14px 0 12px;flex-wrap:wrap}
+.aujourd .gros{display:flex;align-items:baseline;gap:6px}
+.aujourd .gros b{font-family:var(--f-titre);font-weight:400;font-size:2.2rem;line-height:1}
+.aujourd .gros span{color:var(--encre-douce)}
+.aujourd>small{color:var(--encre-douce);margin-left:auto}
 
-.pompes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.serie{font:inherit;font-family:var(--f-titre);font-size:1.1rem;min-width:52px;min-height:46px;padding:0 10px;
-  border:var(--trait) solid var(--encre);background:var(--papier);color:var(--encre);cursor:pointer}
-.serie:active{transform:translateY(1px)}
-.addpompe{display:flex;gap:6px;align-items:center}
-.addpompe input{width:4.4em;min-height:46px;margin:0;text-align:center;font:inherit;font-size:1.05rem;
-  border:var(--trait-fin) solid var(--encre);background:var(--papier);color:var(--encre);border-radius:0;padding:4px}
+.passbtn{width:100%;min-height:60px;font-size:1.1rem}
 
-.grille{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.grille table{border-collapse:collapse;width:100%;font-size:.9rem}
-.grille th,.grille td{border:var(--trait-fin) solid var(--encre);padding:6px 4px;text-align:center}
-.grille thead th{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.15}
-.grille thead th small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--encre-douce)}
-.grille tbody th{text-align:left;font-weight:700;white-space:nowrap}
-.grille tr.auj{background:var(--surface)}
-.grille tr.auj th{box-shadow:inset 3px 0 0 var(--electrique)}
-.grille .vide{color:var(--encre-douce)}
+/* Saisie d'un passage */
+.passage{border:var(--trait) solid var(--encre);background:var(--surface);padding:14px;margin-top:4px}
+.plabel{margin:0 0 6px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--encre-douce)}
+.passage .plabel:not(:first-child){margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .fchip{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chips .fchip small{font-weight:400;font-size:.72rem;color:var(--encre-douce)}
+.chips .fchip[aria-pressed="true"] small{color:inherit}
+.chips .fchip.fige{background:var(--encre);color:var(--papier);display:flex;align-items:center}
+.pactions{display:flex;gap:10px;align-items:center;margin-top:16px}
+.pactions .btn.big{flex:1;min-height:54px}
 
+/* Séries du jour */
+.dujour{list-style:none;margin:14px 0 0;padding:0}
+.dujour li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:var(--trait-fin) solid var(--encre)}
+.dnom{flex:1;min-width:8em}
+.dnom b{display:block}
+.dnom small{color:var(--encre-douce);font-size:.78rem}
+.sers{display:flex;gap:6px;flex-wrap:wrap}
+.ser{font:inherit;font-family:var(--f-titre);font-size:1.05rem;min-width:44px;min-height:44px;padding:0 8px;
+  border:var(--trait-fin) solid var(--encre);background:var(--papier);color:var(--encre);cursor:pointer}
+
+/* Semaine : une ligne par jour, détail au besoin */
+.semaine{list-style:none;margin:0;padding:0}
+.semaine li{border-top:var(--trait-fin) solid var(--encre)}
+.semaine li:first-child{border-top:0}
+.semaine li>button{display:flex;align-items:baseline;gap:10px;width:100%;min-height:46px;padding:8px 2px;
+  font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer}
+.semaine li>button[disabled]{cursor:default;opacity:1}
+.semaine .jour{flex:none;width:3.4em;font-weight:700;text-transform:capitalize}
+.semaine .val{flex:1;min-width:0}
+.semaine .val b{font-family:var(--f-titre);font-weight:400;font-size:1.15rem}
+.semaine .val small{color:var(--encre-douce)}
+.semaine .vide{color:var(--encre-douce)}
+.semaine li.auj{background:var(--surface);box-shadow:inset 3px 0 0 var(--electrique)}
+.semaine li.rien .val{color:var(--encre-douce)}
+.semaine .detail{padding:0 2px 10px 3.4em;color:var(--encre-douce);font-size:.86rem}
+.semaine .detail p{margin:2px 0}
+
+/* Rangs */
 .rangs{list-style:none;margin:0;padding:0}
 .rangs li{border-top:var(--trait-fin) solid var(--encre)}
 .rangs li:first-child{border-top:0}
 .rangs li>*{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;font:inherit;text-align:left;
-  background:none;border:0;color:inherit;cursor:pointer;min-height:44px}
-.rangs li.auto>*{cursor:default}
+  background:none;border:0;color:inherit;min-height:46px}
+.rangs li>button:not([disabled]){cursor:pointer}
+.rangs .rtxt{flex:1;min-width:0}
 .rangs .coche{flex:none;width:26px;height:26px;border:var(--trait-fin) solid var(--encre);display:flex;
   align-items:center;justify-content:center;font-weight:800}
 .rangs li.ok .coche{background:var(--foret);border-color:var(--foret);color:#fff}
 .rangs li.ok{color:var(--encre-douce)}
-.rangs b{font-family:var(--f-titre);font-weight:400}
+.rangs b{font-family:var(--f-titre);font-weight:400;flex:none}
+.autoflag{flex:none;font-style:normal;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--encre-douce);border:var(--trait-fin) solid var(--encre);padding:1px 5px}

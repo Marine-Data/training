@@ -1,55 +1,63 @@
 // Carnet « Tractions & pompes » : la fiche hebdo papier, en version téléphone.
 // Une ligne par personne et par jour dans ft_barre ; le niveau et les rangs dans ft_barre_profil.
+// Les tractions sont stockées en SÉRIES ({"libre": [3, 1]}) et pas en simple total : les rangs
+// de la fiche parlent de tractions « d'affilée », il faut donc savoir ce qui a été enchaîné.
 
 const BARRE_NIVEAUX = {
   1: {
     regle: 'À chaque passage : 1 traction + 5 pompes.',
-    pompesCible: '5 pompes',
+    pompesDef: 5, pompesChoix: [5, 8, 10, 12],
     cols: [
-      {k: 'pron_m', t: 'Pronation montée', s: 'Élastique'},
-      {k: 'pron_d', t: 'Pronation descente', s: 'Élastique'},
-      {k: 'sup_m',  t: 'Supination montée', s: 'Élastique'},
-      {k: 'sup_d',  t: 'Supination descente', s: 'Élastique'},
-      {k: 'libre',  t: 'Traction libre', s: 'Sans élastique'}],
+      {k: 'pron_m', t: 'Pronation montée', s: 'Élastique', court: 'Pron. montée'},
+      {k: 'pron_d', t: 'Pronation descente', s: 'Élastique', court: 'Pron. descente'},
+      {k: 'sup_m',  t: 'Supination montée', s: 'Élastique', court: 'Sup. montée'},
+      {k: 'sup_d',  t: 'Supination descente', s: 'Élastique', court: 'Sup. descente'},
+      {k: 'libre',  t: 'Traction libre', s: 'Sans élastique', court: 'Libre'}],
+    // [code, intitulé, acquis d'office, règle automatique]
     tractions: [
-      ['T1', 'Traction complète avec élastique', true],
-      ['T2', '5 tractions avec élastique d’affilée', false],
-      ['T3', 'Descente lente sans élastique (5 s)', false],
-      ['T4', '3 descentes lentes sans élastique', false],
-      ['T5', 'Une montée sans élastique', false],
-      ['T6', 'Traction complète sans élastique', false]],
+      ['T1', 'Traction complète avec élastique', true, null],
+      ['T2', '5 tractions avec élastique d’affilée', false, {cols: ['pron_m', 'sup_m'], n: 5}],
+      ['T3', 'Descente lente sans élastique (5 s)', false, null],
+      ['T4', '3 descentes lentes sans élastique', false, null],
+      ['T5', 'Une montée sans élastique', false, {cols: ['libre'], n: 1}],
+      ['T6', 'Traction complète sans élastique', false, null]],
     pompes: [['P1', 5], ['P2', 10], ['P3', 15], ['P4', 20], ['P5', 25]]
   },
   2: {
     regle: 'À chaque passage : 1 traction + 10 à 15 pompes.',
-    pompesCible: '10 à 15 pompes',
+    pompesDef: 12, pompesChoix: [10, 12, 15, 20],
     cols: [
-      {k: 'pron_m', t: 'Pronation montée', s: 'Élastique'},
-      {k: 'sup_m',  t: 'Supination montée', s: 'Élastique'},
-      {k: 'pron_d', t: 'Pronation descente lente', s: 'Sans élastique'},
-      {k: 'sup_d',  t: 'Supination descente lente', s: 'Sans élastique'},
-      {k: 'libre',  t: 'Traction complète', s: 'Sans élastique'}],
+      {k: 'pron_m', t: 'Pronation montée', s: 'Élastique', court: 'Pron. montée'},
+      {k: 'sup_m',  t: 'Supination montée', s: 'Élastique', court: 'Sup. montée'},
+      {k: 'pron_d', t: 'Pronation descente lente', s: 'Sans élastique', court: 'Pron. descente'},
+      {k: 'sup_d',  t: 'Supination descente lente', s: 'Sans élastique', court: 'Sup. descente'},
+      {k: 'libre',  t: 'Traction complète', s: 'Sans élastique', court: 'Complète'}],
     tractions: [
-      ['T1', '1 traction sans élastique', true],
-      ['T2', '3 montées élastique d’affilée', true],
-      ['T3', '3 descentes lentes d’affilée', false],
-      ['T4', '5 montées élastique d’affilée', false],
-      ['T5', '2 tractions sans élastique d’affilée', false],
-      ['T6', '5 tractions sans élastique d’affilée', false]],
+      ['T1', '1 traction sans élastique', true, null],
+      ['T2', '3 montées élastique d’affilée', true, {cols: ['pron_m', 'sup_m'], n: 3}],
+      ['T3', '3 descentes lentes d’affilée', false, {cols: ['pron_d', 'sup_d'], n: 3}],
+      ['T4', '5 montées élastique d’affilée', false, {cols: ['pron_m', 'sup_m'], n: 5}],
+      ['T5', '2 tractions sans élastique d’affilée', false, {cols: ['libre'], n: 2}],
+      ['T6', '5 tractions sans élastique d’affilée', false, {cols: ['libre'], n: 5}]],
     pompes: [['P1', 15], ['P2', 20], ['P3', 25], ['P4', 30], ['P5', 40]]
   }
 };
 
 let barreProfil = {niveau: 1, rangs: []};
-let barreJours = {};          // "2026-12-12" → {tractions:{}, pompes:[]}
-let barreLundi = '';          // lundi de la semaine affichée
+let barreJours = {};            // "2026-12-12" → {tractions:{k:[n,…]}, pompes:[n,…]}
+let barreLundi = '';
+let barreSaisie = null;         // panneau de saisie ouvert : {k, n, p}
+let barreDetail = '';           // jour déplié dans la grille
 
 const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
+// Ancien format : {libre: 3}. Nouveau : {libre: [2, 1]}. On lit les deux.
+const series = (j, k) => { const v = (j.tractions || {})[k]; return Array.isArray(v) ? v : (+v ? [+v] : []); };
 const jourDe = d => barreJours[d] || {tractions: {}, pompes: []};
 const lundiDe = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const jolieDate = (d, opt) => new Intl.DateTimeFormat('fr-FR', opt || {day: 'numeric', month: 'short'}).format(new Date(d + 'T12:00:00'));
-const totalTr = j => Object.values(j.tractions || {}).reduce((a, b) => a + (+b || 0), 0);
+const totalTr = j => niv().cols.reduce((a, c) => a + series(j, c.k).reduce((x, y) => x + (+y || 0), 0), 0);
 const totalPo = j => (j.pompes || []).reduce((a, b) => a + (+b || 0), 0);
+const meilleure = (j, cols) => Math.max(0, ...cols.flatMap(k => series(j, k)).map(Number));
 
 async function loadBarre() {
   if (!me) { barreProfil = {niveau: 1, rangs: []}; barreJours = {}; return; }
@@ -60,36 +68,60 @@ async function loadBarre() {
     if (p) barreProfil = {niveau: p.niveau || 1, rangs: p.rangs || []};
   } catch (e) {}
   try {
-    // 12 semaines d'historique : assez pour la courbe et les semaines précédentes.
-    const depuis = addDays(todayStr(), -84);
-    const j = await api('/ft_barre?prenom=eq.' + q + '&date=gte.' + depuis + '&select=*');
+    const j = await api('/ft_barre?prenom=eq.' + q + '&date=gte.' + addDays(todayStr(), -120) + '&select=*');
     barreJours = {};
     j.forEach(r => barreJours[r.date] = {tractions: r.tractions || {}, pompes: r.pompes || []});
   } catch (e) {}
 }
-
 async function sauverJour(d) {
   const j = jourDe(d);
-  const corps = {prenom: me, date: d, niveau: barreProfil.niveau, tractions: j.tractions, pompes: j.pompes, updated_at: new Date().toISOString()};
   try {
-    await api('/ft_barre?on_conflict=prenom,date', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'}, body: JSON.stringify(corps)});
+    await api('/ft_barre?on_conflict=prenom,date', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'},
+      body: JSON.stringify({prenom: me, date: d, niveau: barreProfil.niveau, tractions: j.tractions, pompes: j.pompes, updated_at: new Date().toISOString()})});
   } catch (e) { toast('Pas de réseau : réessaie dans un instant.'); }
 }
 async function sauverProfil() {
-  const corps = {prenom: me, niveau: barreProfil.niveau, rangs: barreProfil.rangs, updated_at: new Date().toISOString()};
   try {
-    await api('/ft_barre_profil?on_conflict=prenom', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'}, body: JSON.stringify(corps)});
+    await api('/ft_barre_profil?on_conflict=prenom', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'},
+      body: JSON.stringify({prenom: me, niveau: barreProfil.niveau, rangs: barreProfil.rangs, updated_at: new Date().toISOString()})});
   } catch (e) {}
 }
 
-/* Les rangs de pompes se déduisent des séries faites ; ceux de tractions se cochent à la main. */
-function rangsAcquis() {
-  const n = niv(), acquis = new Set(barreProfil.rangs || []);
-  n.tractions.forEach(([k, , acquisDepart]) => { if (acquisDepart) acquis.add(k); });
-  let max = 0;
-  Object.values(barreJours).forEach(j => (j.pompes || []).forEach(p => { if (+p > max) max = +p; }));
-  n.pompes.forEach(([k, seuil]) => { if (max >= seuil) acquis.add(k); });
-  return {acquis, maxPompes: max};
+/* Rangs : la plupart se déduisent des séries enregistrées, le reste se coche à la main. */
+function rangsEtat() {
+  const n = niv(), coches = new Set(barreProfil.rangs || []);
+  const auto = new Set(), jours = Object.values(barreJours);
+  let maxPompes = 0;
+  jours.forEach(j => (j.pompes || []).forEach(p => { if (+p > maxPompes) maxPompes = +p; }));
+  n.tractions.forEach(([k, , depart, regle]) => {
+    if (depart) auto.add(k);
+    if (regle && jours.some(j => meilleure(j, regle.cols) >= regle.n)) auto.add(k);
+  });
+  n.pompes.forEach(([k, seuil]) => { if (maxPompes >= seuil) auto.add(k); });
+  return {auto, coches, maxPompes};
+}
+const recordTraction = () => Math.max(0, ...Object.values(barreJours).map(j => meilleure(j, niv().cols.map(c => c.k))));
+
+/* --- Saisie d'un passage : prise, nombre d'affilée, pompes --- */
+function saisieHtml() {
+  const n = niv(), s = barreSaisie;
+  return `<div class="passage" role="group" aria-label="Nouveau passage">
+    <p class="plabel">Quelle prise ?</p>
+    <div class="chips">${n.cols.map(c => `<button type="button" class="fchip" data-barre="pk" data-k="${c.k}" aria-pressed="${s.k === c.k}">
+      ${esc(c.court)}<small>${esc(c.s)}</small></button>`).join('')}</div>
+    <p class="plabel">Combien d’affilée ?</p>
+    <div class="chips">${[1, 2, 3, 5].map(x => `<button type="button" class="fchip" data-barre="pn" data-v="${x}" aria-pressed="${s.n === x}">${x}</button>`).join('')}
+      ${[1, 2, 3, 5].includes(s.n) ? '' : `<span class="fchip fige">${s.n}</span>`}
+      <button type="button" class="fchip" data-barre="pn" data-v="plus" aria-label="Une traction de plus">+</button></div>
+    <p class="plabel">Et les pompes ?</p>
+    <div class="chips">${n.pompesChoix.map(x => `<button type="button" class="fchip" data-barre="pp" data-v="${x}" aria-pressed="${s.p === x}">${x}</button>`).join('')}
+      ${n.pompesChoix.includes(s.p) || !s.p ? '' : `<span class="fchip fige">${s.p}</span>`}
+      <button type="button" class="fchip" data-barre="pp" data-v="plus" aria-label="Une pompe de plus">+</button>
+      <button type="button" class="fchip" data-barre="pp" data-v="0" aria-pressed="${s.p === 0}">aucune</button></div>
+    <div class="pactions">
+      <button type="button" class="btn primary big" data-barre="valider">Enregistrer</button>
+      <button type="button" class="btn small" data-barre="annuler">Annuler</button>
+    </div></div>`;
 }
 
 function barreHtml() {
@@ -102,45 +134,36 @@ function barreHtml() {
   const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
   const semTr = semaine.reduce((a, d) => a + totalTr(jourDe(d)), 0);
   const semPo = semaine.reduce((a, d) => a + totalPo(jourDe(d)), 0);
-  const prec = semaine.map(d => addDays(d, -7));
-  const precTr = prec.reduce((a, d) => a + totalTr(jourDe(d)), 0);
-  const precPo = prec.reduce((a, d) => a + totalPo(jourDe(d)), 0);
-  const {acquis, maxPompes} = rangsAcquis();
-  const estSemaineEnCours = barreLundi === lundiDe(today);
+  const precTr = semaine.reduce((a, d) => a + totalTr(jourDe(addDays(d, -7))), 0);
+  const precPo = semaine.reduce((a, d) => a + totalPo(jourDe(addDays(d, -7))), 0);
+  const {auto, coches, maxPompes} = rangsEtat();
+  const recTr = recordTraction();
+  const faits = n.cols.filter(c => series(j, c.k).length);
 
   return `
   <section class="carte barre">
     <div class="barrehead">
       <h3>Tractions &amp; pompes</h3>
       <div class="nivsel" role="group" aria-label="Niveau">
-        ${[1, 2].map(x => `<button type="button" class="fchip" data-barre="niveau" data-n="${x}" aria-pressed="${barreProfil.niveau === x}">Niveau ${x}</button>`).join('')}
+        ${[1, 2].map(x => `<button type="button" class="fchip" data-barre="niveau" data-n="${x}" aria-pressed="${barreProfil.niveau === x}">Niv. ${x}</button>`).join('')}
       </div>
     </div>
     <p class="meta">${n.regle}</p>
 
-    <h4>Aujourd’hui · ${jolieDate(today, {weekday: 'long', day: 'numeric', month: 'long'})}</h4>
-    <ul class="trlist">
-      ${n.cols.map(c => {
-        const v = +(j.tractions[c.k] || 0);
-        return `<li>
-          <span class="trtxt"><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span>
-          <span class="trcnt">
-            <button type="button" class="btn small" data-barre="moins" data-k="${c.k}" aria-label="Enlever une ${esc(c.t)}"${v ? '' : ' disabled'}>−</button>
-            <b aria-live="polite">${v}</b>
-            <button type="button" class="btn small plus" data-barre="plus" data-k="${c.k}" aria-label="Ajouter une ${esc(c.t)}">+</button>
-          </span></li>`;
-      }).join('')}
-    </ul>
-
-    <h4>Pompes du jour <small>${esc(n.pompesCible)} par passage</small></h4>
-    <div class="pompes">
-      ${(j.pompes || []).map((p, i) => `<button type="button" class="serie" data-barre="delpompe" data-i="${i}" aria-label="Retirer la série de ${p} pompes">${p}</button>`).join('')}
-      <form class="addpompe" data-barre="addpompe">
-        <input type="number" inputmode="numeric" min="1" max="200" placeholder="+" aria-label="Nombre de pompes de la série">
-        <button type="submit" class="btn small">Ajouter</button>
-      </form>
+    <div class="aujourd">
+      <div class="gros"><b>${totalTr(j)}</b><span>traction${totalTr(j) > 1 ? 's' : ''}</span></div>
+      <div class="gros"><b>${totalPo(j)}</b><span>pompe${totalPo(j) > 1 ? 's' : ''}</span></div>
+      <small>aujourd’hui</small>
     </div>
-    <p class="meta">${totalTr(j)} traction${totalTr(j) > 1 ? 's' : ''} · ${totalPo(j)} pompe${totalPo(j) > 1 ? 's' : ''} aujourd’hui</p>
+
+    ${barreSaisie ? saisieHtml() : `<button type="button" class="btn primary big passbtn" data-barre="ouvrir">＋ J’ai fait un passage</button>`}
+
+    ${faits.length || (j.pompes || []).length ? `<ul class="dujour">${faits.map(c => `<li>
+      <span class="dnom"><b>${esc(c.court)}</b><small>${esc(c.s)}</small></span>
+      <span class="sers">${series(j, c.k).map((x, i) => `<button type="button" class="ser" data-barre="delser" data-k="${c.k}" data-i="${i}" aria-label="Retirer cette série de ${x}">${x}</button>`).join('')}</span></li>`).join('')
+      + ((j.pompes || []).length ? `<li><span class="dnom"><b>Pompes</b></span><span class="sers">${j.pompes.map((p, i) =>
+        `<button type="button" class="ser" data-barre="delpompe" data-i="${i}" aria-label="Retirer la série de ${p} pompes">${p}</button>`).join('')}</span></li>` : '')
+      }</ul><p class="meta mini">Un appui sur une série la retire.</p>` : ''}
   </section>
 
   <section class="carte barre">
@@ -148,55 +171,85 @@ function barreHtml() {
       <h4>Semaine du ${jolieDate(barreLundi)} au ${jolieDate(addDays(barreLundi, 6))}</h4>
       <span class="semnav">
         <button type="button" class="btn small" data-barre="sem" data-d="-7" aria-label="Semaine précédente">‹</button>
-        <button type="button" class="btn small" data-barre="sem" data-d="7" aria-label="Semaine suivante"${estSemaineEnCours ? ' disabled' : ''}>›</button>
+        <button type="button" class="btn small" data-barre="sem" data-d="7" aria-label="Semaine suivante"${barreLundi === lundiDe(today) ? ' disabled' : ''}>›</button>
       </span>
     </div>
-    <div class="grille">
-      <table>
-        <thead><tr><th scope="col">Jour</th>${n.cols.map(c => `<th scope="col" title="${esc(c.t)}">${esc(c.t.split(' ')[0].slice(0, 4))}<small>${esc(c.t.split(' ').slice(1).join(' ').slice(0, 9) || '—')}</small></th>`).join('')}<th scope="col">Pompes</th></tr></thead>
-        <tbody>
-          ${semaine.map(d => {
-            const x = jourDe(d), auj = d === today;
-            return `<tr${auj ? ' class="auj"' : ''}><th scope="row">${jolieDate(d, {weekday: 'short'})}</th>
-              ${n.cols.map(c => `<td>${x.tractions[c.k] ? '<b>' + x.tractions[c.k] + '</b>' : '<span class="vide">·</span>'}</td>`).join('')}
-              <td>${totalPo(x) || '<span class="vide">·</span>'}</td></tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
+    <ul class="semaine">
+      ${semaine.map(d => {
+        const x = jourDe(d), tr = totalTr(x), po = totalPo(x), ouvert = barreDetail === d;
+        const best = meilleure(x, n.cols.map(c => c.k));
+        return `<li class="${d === today ? 'auj' : ''}${tr || po ? '' : ' rien'}">
+          <button type="button" data-barre="detail" data-d="${d}" aria-expanded="${ouvert}"${tr || po ? '' : ' disabled'}>
+            <span class="jour">${jolieDate(d, {weekday: 'short'})}</span>
+            <span class="val">${tr ? `<b>${tr}</b> traction${tr > 1 ? 's' : ''}${best > 1 ? ` <small>(${best} d’affilée)</small>` : ''}` : '<span class="vide">—</span>'}</span>
+            <span class="val">${po ? `<b>${po}</b> pompes` : ''}</span>
+          </button>
+          ${ouvert && (tr || po) ? `<div class="detail">${n.cols.filter(c => series(x, c.k).length).map(c =>
+            `<p>${esc(c.court)} : ${series(x, c.k).join(' + ')}</p>`).join('')}${(x.pompes || []).length ? `<p>Pompes : ${x.pompes.join(' + ')}</p>` : ''}</div>` : ''}</li>`;
+      }).join('')}
+    </ul>
     <p class="meta"><b>${semTr}</b> traction${semTr > 1 ? 's' : ''} · <b>${semPo}</b> pompe${semPo > 1 ? 's' : ''} cette semaine${
-      precTr || precPo ? ` — semaine précédente : ${precTr} et ${precPo}` : ''}</p>
+      precTr || precPo ? ` — la précédente : ${precTr} et ${precPo}` : ''}</p>
   </section>
 
   <section class="carte barre">
     <h4>Rangs à franchir</h4>
     <ul class="rangs">
-      ${n.tractions.map(([k, t]) => `<li class="${acquis.has(k) ? 'ok' : ''}">
-        <button type="button" data-barre="rang" data-k="${k}" aria-pressed="${acquis.has(k)}">
-          <span class="coche" aria-hidden="true">${acquis.has(k) ? '✓' : ''}</span><b>${k}</b> ${esc(t)}</button></li>`).join('')}
-      ${n.pompes.map(([k, seuil]) => `<li class="${acquis.has(k) ? 'ok' : ''} auto">
-        <span><span class="coche" aria-hidden="true">${acquis.has(k) ? '✓' : ''}</span><b>${k}</b> ${seuil} pompes d’affilée</span></li>`).join('')}
+      ${n.tractions.map(([k, t, , regle]) => {
+        const parAuto = auto.has(k), ok = parAuto || coches.has(k);
+        return `<li class="${ok ? 'ok' : ''}">
+          <button type="button" data-barre="rang" data-k="${k}" aria-pressed="${ok}"${parAuto ? ' disabled' : ''}>
+            <span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${esc(t)}</span>
+            ${parAuto && regle ? '<i class="autoflag">auto</i>' : ''}</button></li>`;
+      }).join('')}
+      ${n.pompes.map(([k, seuil]) => `<li class="${auto.has(k) ? 'ok' : ''}">
+        <span><span class="coche" aria-hidden="true">${auto.has(k) ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${seuil} pompes d’affilée</span><i class="autoflag">auto</i></span></li>`).join('')}
     </ul>
-    <p class="meta">Les rangs de pompes se cochent tout seuls : ton record est de ${maxPompes || 0} d’affilée. Les tractions, à toi de les cocher.</p>
+    <p class="meta">Tes records : <b>${recTr}</b> traction${recTr > 1 ? 's' : ''} d’affilée, <b>${maxPompes}</b> pompe${maxPompes > 1 ? 's' : ''} d’affilée.
+      Les rangs « auto » se cochent d’après tes séries ; les autres, à toi de les cocher.</p>
   </section>`;
 }
 
-function renderBarre() {
-  const el = $('viewBarre'); if (!el) return;
-  el.innerHTML = barreHtml();
-}
+function renderBarre() { const el = $('viewBarre'); if (el) el.innerHTML = barreHtml(); }
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-barre]'); if (!b || b.tagName === 'FORM') return;
+  const b = e.target.closest('[data-barre]'); if (!b) return;
   const a = b.dataset.barre, today = todayStr();
+
   if (a === 'nom') { if (await ensureName()) { await loadBarre(); renderBarre(); } return; }
-  if (a === 'niveau') { barreProfil.niveau = +b.dataset.n; renderBarre(); sauverProfil(); return; }
-  if (a === 'sem') { barreLundi = addDays(barreLundi, +b.dataset.d); renderBarre(); return; }
-  if (a === 'plus' || a === 'moins') {
-    const j = jourDe(today), k = b.dataset.k;
+  if (a === 'niveau') { barreProfil.niveau = +b.dataset.n; barreSaisie = null; renderBarre(); sauverProfil(); return; }
+  if (a === 'sem') { barreLundi = addDays(barreLundi, +b.dataset.d); barreDetail = ''; renderBarre(); return; }
+  if (a === 'detail') { barreDetail = barreDetail === b.dataset.d ? '' : b.dataset.d; renderBarre(); return; }
+
+  if (a === 'ouvrir') {
+    // On repropose la dernière prise utilisée : deux appuis suffisent pour un passage ordinaire.
+    let dern = '';
+    Object.keys(barreJours).sort().reverse().some(d => niv().cols.some(c => series(jourDe(d), c.k).length && (dern = c.k)));
+    barreSaisie = {k: dern || niv().cols[0].k, n: 1, p: niv().pompesDef};
+    renderBarre(); return;
+  }
+  if (a === 'annuler') { barreSaisie = null; renderBarre(); return; }
+  if (a === 'pk') { barreSaisie.k = b.dataset.k; renderBarre(); return; }
+  if (a === 'pn') { barreSaisie.n = b.dataset.v === 'plus' ? Math.min(barreSaisie.n + 1, 50) : +b.dataset.v; renderBarre(); return; }
+  if (a === 'pp') { barreSaisie.p = b.dataset.v === 'plus' ? Math.min((barreSaisie.p || 0) + 1, 200) : +b.dataset.v; renderBarre(); return; }
+  if (a === 'valider') {
+    const s = barreSaisie, j = jourDe(today), avant = rangsEtat().auto;
     j.tractions = Object.assign({}, j.tractions);
-    j.tractions[k] = Math.max(0, (+j.tractions[k] || 0) + (a === 'plus' ? 1 : -1));
-    if (!j.tractions[k]) delete j.tractions[k];
+    j.tractions[s.k] = series(j, s.k).concat(s.n);
+    if (s.p > 0) j.pompes = (j.pompes || []).concat(s.p);
+    barreJours[today] = j; barreSaisie = null;
+    renderBarre(); sauverJour(today);
+    const apres = rangsEtat().auto;
+    const neufs = [...apres].filter(k => !avant.has(k));
+    toast(neufs.length ? 'Rang franchi : ' + neufs.join(', ') + ' !'
+      : s.n + ' traction' + (s.n > 1 ? 's' : '') + (s.p ? ' et ' + s.p + ' pompes' : '') + ', c’est noté.');
+    return;
+  }
+  if (a === 'delser') {
+    const j = jourDe(today), k = b.dataset.k, l = series(j, k).slice();
+    l.splice(+b.dataset.i, 1);
+    j.tractions = Object.assign({}, j.tractions);
+    if (l.length) j.tractions[k] = l; else delete j.tractions[k];
     barreJours[today] = j; renderBarre(); sauverJour(today); return;
   }
   if (a === 'delpompe') {
@@ -208,15 +261,4 @@ document.addEventListener('click', async e => {
     r.has(k) ? r.delete(k) : r.add(k);
     barreProfil.rangs = [...r]; renderBarre(); sauverProfil(); return;
   }
-});
-
-document.addEventListener('submit', e => {
-  const f = e.target.closest('[data-barre="addpompe"]'); if (!f) return;
-  e.preventDefault();
-  const i = f.querySelector('input'), v = Math.round(+i.value);
-  if (!v || v < 1) return;
-  const today = todayStr(), j = jourDe(today);
-  j.pompes = (j.pompes || []).concat(Math.min(v, 200));
-  barreJours[today] = j; i.value = '';
-  renderBarre(); sauverJour(today);
 });
