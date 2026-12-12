@@ -508,14 +508,14 @@ details.desc>p{margin:0}
 .cases{display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent}
 .case,.lien{-webkit-tap-highlight-color:transparent;flex:none;padding:0;cursor:pointer;background:transparent;border:0}
-.case{width:20px;height:26px;background:var(--papier);border:var(--trait-fin) solid var(--encre);
+.case{width:26px;height:38px;background:var(--papier);border:var(--trait-fin) solid var(--encre);
   display:flex;align-items:center;justify-content:center;line-height:1;
   transition:background-color .08s linear,border-color .08s linear}
 .case.on{background:var(--foret);border-color:var(--foret);color:#fff}
-.case.on::after{content:'✓';font-size:.8rem;font-weight:800}
+.case.on::after{content:'✓';font-size:.95rem;font-weight:800}
 .case:focus-visible,.lien:focus-visible{outline:2px solid var(--electrique);outline-offset:1px}
 /* Le lien a une zone de touche confortable, mais ne dessine qu'un trait fin */
-.lien{width:14px;height:26px;position:relative}
+.lien{width:18px;height:38px;position:relative}
 .lien::after{content:'';position:absolute;left:1px;right:1px;top:50%;height:3px;margin-top:-1.5px;
   background:var(--encre);opacity:.12;border-radius:2px}
 .lien.on::after{opacity:1}
