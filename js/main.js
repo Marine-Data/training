@@ -1,14 +1,18 @@
 // Démarrage : onglets, premier chargement et rafraîchissement automatique.
 /* Onglets Planning / Séances */
 function setView(v) {
-  const seances = v === 'seances';
-  $('viewPlanning').hidden = seances; $('viewSeances').hidden = !seances;
-  $('tabPlanning').setAttribute('aria-selected', String(!seances));
-  $('tabSeances').setAttribute('aria-selected', String(seances));
-  try { history.replaceState(null, '', seances ? '#seances' : location.pathname + location.search); } catch (e) {}
+  if (v !== 'seances' && v !== 'barre') v = 'planning';
+  ['planning', 'seances', 'barre'].forEach(k => {
+    const vue = $('view' + k[0].toUpperCase() + k.slice(1)), tab = $('tab' + k[0].toUpperCase() + k.slice(1));
+    if (vue) vue.hidden = k !== v;
+    if (tab) tab.setAttribute('aria-selected', String(k === v));
+  });
+  if (v === 'barre' && typeof renderBarre === 'function') renderBarre();
+  try { history.replaceState(null, '', v === 'planning' ? location.pathname + location.search : '#' + v); } catch (e) {}
 }
 document.querySelector('.mtabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
 if (location.hash === '#seances') setView('seances');
+else if (location.hash === '#barre') setView('barre');
 
 // Code du groupe : vérifié par la base avant tout chargement.
 // Tant que la protection n'est pas installée dans la base (fonction absente), on démarre comme avant.
@@ -45,6 +49,7 @@ async function demarrer() {
   load();
   loadLieux().then(() => { render(); chargerMeteo(); });
   loadDefi();
+  loadBarre().then(renderBarre);
   majHorsLigne();
   viderFileAttente();
 }

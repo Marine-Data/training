@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/charte.css?v=20261204a">
-<link rel="stylesheet" href="css/style.css?v=20261204a">
+<link rel="stylesheet" href="css/charte.css?v=20261212a">
+<link rel="stylesheet" href="css/style.css?v=20261212a">
 </head>
 </head>
 <body>
@@ -38,6 +38,7 @@
   <nav class="mtabs" role="tablist" aria-label="Sections">
     <button role="tab" id="tabPlanning" data-view="planning" aria-selected="true">Planning</button>
     <button role="tab" id="tabSeances" data-view="seances" aria-selected="false">Séances</button>
+    <button role="tab" id="tabBarre" data-view="barre" aria-selected="false">Barre</button>
   </nav>
 
   <div id="viewPlanning" role="tabpanel" aria-labelledby="tabPlanning">
@@ -55,6 +56,8 @@
     <div id="seList" aria-live="polite"><div class="empty">Chargement des séances…</div></div>
 
   </div>
+
+  <div id="viewBarre" role="tabpanel" aria-labelledby="tabBarre" hidden></div>
 </main>
 
 <!-- Code à 4 chiffres -->
@@ -317,23 +320,24 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="js/config.js?v=20261204a"></script>
-<script src="js/utils.js?v=20261204a"></script>
-<script src="js/api.js?v=20261204a"></script>
-<script src="js/meteo.js?v=20261204a"></script>
-<script src="js/lieux.js?v=20261204a"></script>
-<script src="js/code.js?v=20261204a"></script>
-<script src="js/planning.js?v=20261204a"></script>
-<script src="js/partage.js?v=20261204a"></script>
-<script src="js/formulaires.js?v=20261204a"></script>
-<script src="js/notifications.js?v=20261204a"></script>
-<script src="js/lexique.js?v=20261204a"></script>
-<script src="js/allures.js?v=20261204a"></script>
-<script src="js/progression.js?v=20261204a"></script>
-<script src="js/seances.js?v=20261204a"></script>
-<script src="js/programmes.js?v=20261204a"></script>
-<script src="js/chrono.js?v=20261204a"></script>
-<script src="js/defi.js?v=20261204a"></script>
-<script src="js/main.js?v=20261204a"></script>
+<script src="js/config.js?v=20261212a"></script>
+<script src="js/utils.js?v=20261212a"></script>
+<script src="js/api.js?v=20261212a"></script>
+<script src="js/meteo.js?v=20261212a"></script>
+<script src="js/lieux.js?v=20261212a"></script>
+<script src="js/code.js?v=20261212a"></script>
+<script src="js/planning.js?v=20261212a"></script>
+<script src="js/partage.js?v=20261212a"></script>
+<script src="js/formulaires.js?v=20261212a"></script>
+<script src="js/notifications.js?v=20261212a"></script>
+<script src="js/lexique.js?v=20261212a"></script>
+<script src="js/allures.js?v=20261212a"></script>
+<script src="js/progression.js?v=20261212a"></script>
+<script src="js/seances.js?v=20261212a"></script>
+<script src="js/programmes.js?v=20261212a"></script>
+<script src="js/barre.js?v=20261212a"></script>
+<script src="js/chrono.js?v=20261212a"></script>
+<script src="js/defi.js?v=20261212a"></script>
+<script src="js/main.js?v=20261212a"></script>
 </body>
 </html>
