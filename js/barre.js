@@ -46,7 +46,7 @@ const BARRE_NIVEAUX = {
 let barreProfil = {niveau: 1, rangs: []};
 let barreJours = {};            // "2026-12-12" → {tractions:{k:[n,…]}, pompes:[n,…]}
 let barreLundi = '';
-let barreSaisie = null;         // panneau de saisie ouvert : {k, n, p}
+let barreSaisie = null;         // panneau de saisie ouvert : {k, n, p, d}
 let barreDetail = '';           // jour déplié dans la grille
 
 const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
@@ -100,12 +100,41 @@ function rangsEtat() {
   n.pompes.forEach(([k, seuil]) => { if (maxPompes >= seuil) auto.add(k); });
   return {auto, coches, maxPompes};
 }
+// Le rang suivant, avec ce qu'il reste à faire : c'est ça qui donne envie d'y retourner.
+function prochainRang() {
+  const n = niv(), {auto, coches, maxPompes} = rangsEtat(), rec = recordTraction();
+  const faitsT = n.tractions.filter(([k]) => !auto.has(k) && !coches.has(k));
+  const t = faitsT.find(([, , , r]) => r);
+  if (t) {
+    const [k, txt, , r] = t;
+    const best = Math.max(0, ...Object.values(barreJours).map(j => meilleure(j, r.cols)));
+    return {k, txt, reste: Math.max(0, r.n - best), unite: 'traction', actuel: best, cible: r.n};
+  }
+  const p = n.pompes.find(([k, seuil]) => !auto.has(k) && maxPompes < seuil);
+  if (p) return {k: p[0], txt: p[1] + ' pompes d’affilée', reste: p[1] - maxPompes, unite: 'pompe', actuel: maxPompes, cible: p[1]};
+  if (faitsT.length) return {k: faitsT[0][0], txt: faitsT[0][1], reste: null};
+  return null;
+}
+// Régularité de la semaine affichée, et série de jours consécutifs jusqu'à aujourd'hui.
+function reguliarite(semaine) {
+  const actifs = semaine.filter(d => totalTr(jourDe(d)) || totalPo(jourDe(d))).length;
+  let suite = 0, d = todayStr();
+  if (!totalTr(jourDe(d)) && !totalPo(jourDe(d))) d = addDays(d, -1);
+  while (totalTr(jourDe(d)) || totalPo(jourDe(d))) { suite++; d = addDays(d, -1); }
+  return {actifs, suite};
+}
 const recordTraction = () => Math.max(0, ...Object.values(barreJours).map(j => meilleure(j, niv().cols.map(c => c.k))));
 
 /* --- Saisie d'un passage : prise, nombre d'affilée, pompes --- */
 function saisieHtml() {
   const n = niv(), s = barreSaisie;
+  const hier = addDays(todayStr(), -1);
   return `<div class="passage" role="group" aria-label="Nouveau passage">
+    <p class="plabel">Quel jour ?</p>
+    <div class="chips">
+      <button type="button" class="fchip" data-barre="pd" data-v="${todayStr()}" aria-pressed="${s.d === todayStr()}">Aujourd’hui</button>
+      <button type="button" class="fchip" data-barre="pd" data-v="${hier}" aria-pressed="${s.d === hier}">Hier</button>
+    </div>
     <p class="plabel">Quelle prise ?</p>
     <div class="chips">${n.cols.map(c => `<button type="button" class="fchip" data-barre="pk" data-k="${c.k}" aria-pressed="${s.k === c.k}">
       ${esc(c.court)}<small>${esc(c.s)}</small></button>`).join('')}</div>
@@ -139,6 +168,7 @@ function barreHtml() {
   const {auto, coches, maxPompes} = rangsEtat();
   const recTr = recordTraction();
   const faits = n.cols.filter(c => series(j, c.k).length);
+  const reg = reguliarite(semaine);
 
   return `
   <section class="carte barre">
@@ -157,6 +187,14 @@ function barreHtml() {
     </div>
 
     ${barreSaisie ? saisieHtml() : `<button type="button" class="btn primary big passbtn" data-barre="ouvrir">＋ J’ai fait un passage</button>`}
+
+    ${(() => { const pr = prochainRang(); if (!pr) return '<p class="objectif ok">Tous les rangs du niveau sont franchis. Passe au niveau suivant !</p>';
+      return `<div class="objectif"><span class="olabel">Prochain rang</span>
+        <b>${pr.k}</b> <span>${esc(pr.txt)}</span>
+        ${pr.reste === null ? '<small>À cocher quand tu l’auras fait.</small>'
+          : pr.reste === 0 ? '<small>C’est tout près.</small>'
+          : `<small>Ton record : ${pr.actuel}. Il t’en manque <b>${pr.reste}</b>.</small>
+             <span class="jauge" aria-hidden="true"><i style="width:${Math.round(pr.actuel / pr.cible * 100)}%"></i></span>`}</div>`; })()}
 
     ${faits.length || (j.pompes || []).length ? `<ul class="dujour">${faits.map(c => `<li>
       <span class="dnom"><b>${esc(c.court)}</b><small>${esc(c.s)}</small></span>
@@ -188,8 +226,9 @@ function barreHtml() {
             `<p>${esc(c.court)} : ${series(x, c.k).join(' + ')}</p>`).join('')}${(x.pompes || []).length ? `<p>Pompes : ${x.pompes.join(' + ')}</p>` : ''}</div>` : ''}</li>`;
       }).join('')}
     </ul>
-    <p class="meta"><b>${semTr}</b> traction${semTr > 1 ? 's' : ''} · <b>${semPo}</b> pompe${semPo > 1 ? 's' : ''} cette semaine${
-      precTr || precPo ? ` — la précédente : ${precTr} et ${precPo}` : ''}</p>
+    <p class="meta"><b>${semTr}</b> traction${semTr > 1 ? 's' : ''} · <b>${semPo}</b> pompe${semPo > 1 ? 's' : ''} · <b>${reg.actifs}</b> jour${reg.actifs > 1 ? 's' : ''} sur 7${
+      precTr || precPo ? ` — la semaine précédente : ${precTr} et ${precPo}` : ''}${
+      reg.suite > 1 ? ` · ${reg.suite} jours d’affilée en ce moment` : ''}</p>
   </section>
 
   <section class="carte barre">
@@ -197,10 +236,10 @@ function barreHtml() {
     <ul class="rangs">
       ${n.tractions.map(([k, t, , regle]) => {
         const parAuto = auto.has(k), ok = parAuto || coches.has(k);
-        return `<li class="${ok ? 'ok' : ''}">
-          <button type="button" data-barre="rang" data-k="${k}" aria-pressed="${ok}"${parAuto ? ' disabled' : ''}>
-            <span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${esc(t)}</span>
-            ${parAuto && regle ? '<i class="autoflag">auto</i>' : ''}</button></li>`;
+        const dedans = `<span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${esc(t)}</span>${regle ? '<i class="autoflag">auto</i>' : ''}`;
+        return `<li class="${ok ? 'ok' : ''}">${parAuto
+          ? `<span>${dedans}</span>`
+          : `<button type="button" data-barre="rang" data-k="${k}" aria-pressed="${ok}">${dedans}</button>`}</li>`;
       }).join('')}
       ${n.pompes.map(([k, seuil]) => `<li class="${auto.has(k) ? 'ok' : ''}">
         <span><span class="coche" aria-hidden="true">${auto.has(k) ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${seuil} pompes d’affilée</span><i class="autoflag">auto</i></span></li>`).join('')}
@@ -225,20 +264,21 @@ document.addEventListener('click', async e => {
     // On repropose la dernière prise utilisée : deux appuis suffisent pour un passage ordinaire.
     let dern = '';
     Object.keys(barreJours).sort().reverse().some(d => niv().cols.some(c => series(jourDe(d), c.k).length && (dern = c.k)));
-    barreSaisie = {k: dern || niv().cols[0].k, n: 1, p: niv().pompesDef};
+    barreSaisie = {k: dern || niv().cols[0].k, n: 1, p: niv().pompesDef, d: todayStr()};
     renderBarre(); return;
   }
   if (a === 'annuler') { barreSaisie = null; renderBarre(); return; }
+  if (a === 'pd') { barreSaisie.d = b.dataset.v; renderBarre(); return; }
   if (a === 'pk') { barreSaisie.k = b.dataset.k; renderBarre(); return; }
   if (a === 'pn') { barreSaisie.n = b.dataset.v === 'plus' ? Math.min(barreSaisie.n + 1, 50) : +b.dataset.v; renderBarre(); return; }
   if (a === 'pp') { barreSaisie.p = b.dataset.v === 'plus' ? Math.min((barreSaisie.p || 0) + 1, 200) : +b.dataset.v; renderBarre(); return; }
   if (a === 'valider') {
-    const s = barreSaisie, j = jourDe(today), avant = rangsEtat().auto;
+    const s = barreSaisie, d = s.d || today, j = jourDe(d), avant = rangsEtat().auto;
     j.tractions = Object.assign({}, j.tractions);
     j.tractions[s.k] = series(j, s.k).concat(s.n);
     if (s.p > 0) j.pompes = (j.pompes || []).concat(s.p);
-    barreJours[today] = j; barreSaisie = null;
-    renderBarre(); sauverJour(today);
+    barreJours[d] = j; barreSaisie = null;
+    renderBarre(); sauverJour(d);
     const apres = rangsEtat().auto;
     const neufs = [...apres].filter(k => !avant.has(k));
     toast(neufs.length ? 'Rang franchi : ' + neufs.join(', ') + ' !'

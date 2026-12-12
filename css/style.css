@@ -554,3 +554,19 @@ details.desc>p{margin:0}
 .rangs b{font-family:var(--f-titre);font-weight:400;flex:none}
 .autoflag{flex:none;font-style:normal;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
   color:var(--encre-douce);border:var(--trait-fin) solid var(--encre);padding:1px 5px}
+
+/* Prochain rang : l'objectif du moment, juste sous le bouton de passage */
+.objectif{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:12px;padding:12px 14px;
+  background:var(--surface);border:var(--trait-fin) solid var(--encre);border-left:5px solid var(--electrique)}
+.objectif.ok{border-left-color:var(--foret);color:var(--foret-txt,var(--encre))}
+.olabel{flex:0 0 100%;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--encre-douce)}
+.objectif b{font-family:var(--f-titre);font-weight:400;font-size:1.05rem}
+.objectif small{flex:0 0 100%;color:var(--encre-douce);font-size:.84rem;margin-top:2px}
+.objectif small b{font-family:inherit;font-weight:800;font-size:inherit;color:var(--encre)}
+.jauge{flex:0 0 100%;height:8px;margin-top:6px;border:var(--trait-fin) solid var(--encre);background:var(--papier)}
+.jauge i{display:block;height:100%;background:var(--electrique)}
+
+/* Semaine : trois colonnes nettes, pas de retour à la ligne bancal */
+.semaine li>button{display:grid;grid-template-columns:3.4em 1fr auto;align-items:baseline;gap:8px}
+.semaine .val small{white-space:nowrap}
+.semaine .val:last-child{text-align:right;white-space:nowrap}
