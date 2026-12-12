@@ -220,16 +220,29 @@ function agirSurLien(strip, i) {
   if (neuf) { cell.c[i] = true; cell.c[i + 1] = true; }
   appliquer(strip);
 }
-// Au toucher, le navigateur donne le focus au bouton et fait défiler le tableau pour le montrer,
-// même s'il est déjà visible : on l'en empêche. Le focus au clavier (Tab) continue de fonctionner.
-['pointerdown', 'mousedown', 'touchstart'].forEach(t => document.addEventListener(t, e => {
-  if (e.target.closest && e.target.closest('.case, .lien') && e.cancelable) e.preventDefault();
-}, {passive: false}));
+// Le navigateur recentre la case touchée quand elle prend le focus. On ne bloque rien
+// (sinon le doigt ne ferait plus défiler le tableau) : on note la position avant, on la remet après.
+let barreScroll = null;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('.case, .lien');
+  if (!b) { barreScroll = null; return; }
+  const g = document.querySelector('#viewBarre .grille');
+  barreScroll = g ? g.scrollLeft : null;
+  // On donne le focus nous-mêmes, sans défilement : celui du navigateur n'aura plus rien à faire.
+  try { b.focus({preventScroll: true}); } catch (err) {}
+}, {passive: true});
+function rendrePosition() {
+  if (barreScroll == null) return;
+  const g = document.querySelector('#viewBarre .grille');
+  const x = barreScroll; barreScroll = null;
+  if (g && g.scrollLeft !== x) g.scrollLeft = x;
+}
 document.addEventListener('click', e => {
   const strip = e.target.closest('.cases'); if (!strip) return;
   const c = e.target.closest('.case'), l = e.target.closest('.lien');
   if (c) agirSurCase(strip, +c.dataset.i);
   else if (l) agirSurLien(strip, +l.dataset.l);
+  rendrePosition();
 });
 
 document.addEventListener('change', e => {
