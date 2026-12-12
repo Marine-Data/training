@@ -2,7 +2,7 @@
 // Hors ligne, les lectures viennent du cache (voir sw.js) et certains envois attendent le retour du réseau.
 
 // Envois qui peuvent attendre : s'inscrire, voter, enregistrer une séance faite.
-const EN_ATTENTE_OK = ['/ft_inscriptions', '/ft_votes', '/ft_realisations'];
+const EN_ATTENTE_OK = ['/ft_inscriptions', '/ft_votes', '/ft_realisations', '/ft_barre'];
 function fileAttente() { try { return JSON.parse(localStorage.getItem('ft_file') || '[]'); } catch (e) { return []; } }
 function setFileAttente(f) { try { localStorage.setItem('ft_file', JSON.stringify(f)); } catch (e) {} }
 

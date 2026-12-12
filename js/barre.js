@@ -2,8 +2,21 @@
 // On coche une case en appuyant dessus ; on relie une série en glissant d'une case à l'autre.
 // Une ligne par personne et par jour dans ft_barre.
 
-const BARRE_CASES = 6;    // cases de tractions par jour et par colonne
-const BARRE_POMPES = 3;   // cases de pompes par jour (1 case = 1 série)
+const BARRE_CASES = 6;    // minimum de cases de tractions par jour et par colonne
+const BARRE_POMPES = 3;   // minimum de cases de pompes par jour (1 case = 1 série)
+const BARRE_MAX = 20;     // au-delà, la ligne n'est plus lisible
+// La colonne s'allonge dès que la case la plus à droite de la semaine est cochée,
+// pour qu'il reste toujours une case libre. Toutes les cellules d'une colonne gardent la même largeur.
+function nbCases(semaine, k) {
+  let m = 0;
+  semaine.forEach(d => { const c = cellule(d, k).c; for (let i = 0; i < c.length; i++) if (c[i]) m = Math.max(m, i + 1); });
+  return Math.min(BARRE_MAX, Math.max(BARRE_CASES, m + 1));
+}
+function nbPompes(semaine) {
+  let m = 0;
+  semaine.forEach(d => (jourDe(d).pompes || []).forEach((v, i) => { if (v != null) m = Math.max(m, i + 1); }));
+  return Math.min(BARRE_MAX, Math.max(BARRE_POMPES, m + 1));
+}
 
 const BARRE_NIVEAUX = {
   1: {
@@ -75,15 +88,14 @@ async function sauverProfil() {
 }
 
 /* Une cellule : les cases cochables, et les traits de liaison entre elles. */
-function celluleHtml(d, k) {
+function celluleHtml(d, k, n, nomCol) {
   const cell = cellule(d, k);
-  const g = barreGeste && barreGeste.d === d && barreGeste.k === k ? barreGeste : null;
-  const dans = i => g && i >= Math.min(g.debut, g.fin) && i <= Math.max(g.debut, g.fin);
+  const jour = jolieDate(d, {weekday: 'long', day: 'numeric', month: 'long'});
   let h = '<span class="cases" data-cell="' + d + '|' + k + '">';
-  for (let i = 0; i < BARRE_CASES; i++) {
+  for (let i = 0; i < n; i++) {
     if (i) h += `<i class="lien${cell.l[i - 1] ? ' on' : ''}" aria-hidden="true"></i>`;
-    h += `<button type="button" class="case${cell.c[i] ? ' on' : ''}${dans(i) ? ' vise' : ''}" data-i="${i}"
-      aria-pressed="${cell.c[i]}" aria-label="Case ${i + 1}"></button>`;
+    h += `<button type="button" class="case${cell.c[i] ? ' on' : ''}" data-i="${i}"
+      aria-pressed="${cell.c[i]}" aria-label="${esc(jour)}, ${esc(nomCol)}, case ${i + 1}"></button>`;
   }
   return h + '</span>';
 }
@@ -96,6 +108,8 @@ function barreHtml() {
   if (!barreLundi) barreLundi = lundiDe(todayStr());
   const n = niv(), today = todayStr();
   const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
+  const cases = {}; n.cols.forEach(c => cases[c.k] = nbCases(semaine, c.k));
+  const pompes = nbPompes(semaine);
 
   return `<section class="carte carnet">
     <div class="barrehead">
@@ -112,7 +126,7 @@ function barreHtml() {
       </span>
     </div>
 
-    <div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
+    <div class="grillewrap"><div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
           ${n.cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}<span>${esc(c.bas)}</span></th>`).join('')}
@@ -120,20 +134,31 @@ function barreHtml() {
         <tbody>
           ${semaine.map(d => `<tr${d === today ? ' class="auj"' : ''}>
             <th scope="row" class="jcol">${jolieDate(d, {weekday: 'long'})}</th>
-            ${n.cols.map(c => `<td>${celluleHtml(d, c.k)}</td>`).join('')}
-            <td class="pcol">${Array.from({length: BARRE_POMPES}, (_, i) => {
+            ${n.cols.map(c => `<td>${celluleHtml(d, c.k, cases[c.k], c.milieu + ' ' + c.bas)}</td>`).join('')}
+            <td class="pcol">${Array.from({length: pompes}, (_, i) => {
               const v = (jourDe(d).pompes || [])[i];
               return `<input type="number" inputmode="numeric" min="0" max="999" class="pompe" data-p="${d}|${i}"
-                value="${v == null ? '' : v}" aria-label="Pompes, série ${i + 1}">`;
+                value="${v == null ? '' : v}" aria-label="${esc(jolieDate(d, {weekday: 'long'}))}, pompes, série ${i + 1}">`;
             }).join('')}</td></tr>`).join('')}
         </tbody>
       </table>
-    </div>
+    </div></div>
     <p class="meta mini">Appuie sur une case pour la cocher. Glisse d’une case à l’autre pour relier une série.</p>
   </section>`;
 }
 
-function renderBarre() { const el = $('viewBarre'); if (el) el.innerHTML = barreHtml(); }
+function renderBarre() {
+  const el = $('viewBarre'); if (!el) return;
+  el.innerHTML = barreHtml();
+  const g = el.querySelector('.grille');
+  if (g) { majDegrade(g); g.addEventListener('scroll', () => majDegrade(g), {passive: true}); }
+}
+// Le dégradé du bord droit ne s'affiche que s'il reste quelque chose à voir.
+function majDegrade(g) {
+  const reste = g.scrollWidth - g.clientWidth - g.scrollLeft > 4;
+  g.parentElement.classList.toggle('suite', reste);
+  g.parentElement.classList.toggle('debut', g.scrollLeft > 4);
+}
 
 /* --- Cocher et relier --- */
 // Pendant le glissé, on ne reconstruit pas le tableau : on déplace juste la surbrillance,
@@ -169,6 +194,7 @@ function finGeste(annule) {
   if (annule) { marquerVise(g.strip, -1, -1); return; }
   const cell = cellule(g.d, g.k);
   const a = Math.min(g.debut, g.fin), b = Math.max(g.debut, g.fin);
+  while (cell.c.length <= b) { cell.c.push(false); cell.l.push(false); }
   if (a === b) {
     // Appui simple : on coche, ou on décoche en détachant ses liens.
     cell.c[a] = !cell.c[a];

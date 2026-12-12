@@ -526,3 +526,13 @@ input.pompe{width:42px;min-height:34px;margin:0;padding:2px;text-align:center;fo
   border:var(--trait-fin) solid var(--encre);border-radius:0;-moz-appearance:textfield}
 input.pompe::-webkit-outer-spin-button,input.pompe::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input.pompe:focus-visible{outline:2px solid var(--electrique);outline-offset:-2px}
+
+/* Le bord droit s'estompe tant qu'il reste des colonnes à voir */
+.grillewrap{position:relative}
+.grillewrap::after,.grillewrap::before{content:'';position:absolute;top:0;bottom:0;width:28px;pointer-events:none;
+  opacity:0;transition:opacity .15s linear}
+.grillewrap::after{right:0;background:linear-gradient(to left,var(--papier),rgba(0,0,0,0))}
+.grillewrap::before{left:0;background:linear-gradient(to right,var(--papier),rgba(0,0,0,0));z-index:3}
+.grillewrap.suite::after{opacity:.95}
+.grillewrap.debut::before{opacity:.95}
+@media (prefers-reduced-motion:reduce){.grillewrap::after,.grillewrap::before{transition:none}}
