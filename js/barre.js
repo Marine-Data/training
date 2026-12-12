@@ -150,9 +150,47 @@ function barreHtml() {
 
 function renderBarre() {
   const el = $('viewBarre'); if (!el) return;
+  // On garde la position du tableau et la case active : sans ça, cocher ramène aux premières colonnes.
+  const ancien = el.querySelector('.grille');
+  const x = ancien ? ancien.scrollLeft : 0;
+  const actif = document.activeElement;
+  const repere = actif && actif.closest && actif.closest('.cases')
+    ? {cell: actif.closest('.cases').dataset.cell, i: actif.dataset.i, l: actif.dataset.l} : null;
   el.innerHTML = barreHtml();
   const g = el.querySelector('.grille');
-  if (g) { majDegrade(g); g.addEventListener('scroll', () => majDegrade(g), {passive: true}); }
+  if (g) {
+    // La largeur n'est connue qu'après calcul de la mise en page : on la force avant de replacer.
+    void g.scrollWidth;
+    g.scrollLeft = x;
+    requestAnimationFrame(() => { if (g.scrollLeft !== x) g.scrollLeft = x; majDegrade(g); });
+    majDegrade(g);
+    g.addEventListener('scroll', () => majDegrade(g), {passive: true});
+  }
+  if (repere) {
+    const strip = el.querySelector(`.cases[data-cell="${repere.cell}"]`);
+    const b = strip && strip.querySelector(repere.i != null ? `.case[data-i="${repere.i}"]` : `.lien[data-l="${repere.l}"]`);
+    if (b) b.focus({preventScroll: true});
+  }
+}
+// Mise à jour d'une seule cellule : rien d'autre ne bouge, donc rien ne saute.
+function majCellule(strip) {
+  const [d, k] = strip.dataset.cell.split('|');
+  const cell = cellule(d, k);
+  strip.querySelectorAll('.case').forEach((b, i) => {
+    b.classList.toggle('on', !!cell.c[i]); b.setAttribute('aria-pressed', String(!!cell.c[i]));
+  });
+  strip.querySelectorAll('.lien').forEach(b => {
+    const i = +b.dataset.l;
+    b.classList.toggle('on', !!cell.l[i]); b.setAttribute('aria-pressed', String(!!cell.l[i]));
+  });
+}
+// Le tableau n'est refait que si une colonne doit gagner ou perdre une case.
+function appliquer(strip) {
+  const [d, k] = strip.dataset.cell.split('|');
+  const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
+  if (nbCases(semaine, k) === strip.querySelectorAll('.case').length) majCellule(strip);
+  else renderBarre();
+  sauverJour(d);
 }
 // Le dégradé du bord droit ne s'affiche que s'il reste quelque chose à voir.
 function majDegrade(g) {
@@ -170,7 +208,7 @@ function agirSurCase(strip, i) {
   while (cell.c.length <= i) { cell.c.push(false); cell.l.push(false); }
   cell.c[i] = !cell.c[i];
   if (!cell.c[i]) { if (i > 0) cell.l[i - 1] = false; if (i < cell.l.length) cell.l[i] = false; }
-  renderBarre(); sauverJour(d);
+  appliquer(strip);
 }
 function agirSurLien(strip, i) {
   const [d, k] = strip.dataset.cell.split('|');
@@ -180,8 +218,13 @@ function agirSurLien(strip, i) {
   cell.l[i] = neuf;
   // Relier deux cases, c'est dire qu'elles ont été faites d'affilée : on les coche au besoin.
   if (neuf) { cell.c[i] = true; cell.c[i + 1] = true; }
-  renderBarre(); sauverJour(d);
+  appliquer(strip);
 }
+// Au toucher, le navigateur donne le focus au bouton et fait défiler le tableau pour le montrer,
+// même s'il est déjà visible : on l'en empêche. Le focus au clavier (Tab) continue de fonctionner.
+['pointerdown', 'mousedown', 'touchstart'].forEach(t => document.addEventListener(t, e => {
+  if (e.target.closest && e.target.closest('.case, .lien') && e.cancelable) e.preventDefault();
+}, {passive: false}));
 document.addEventListener('click', e => {
   const strip = e.target.closest('.cases'); if (!strip) return;
   const c = e.target.closest('.case'), l = e.target.closest('.lien');
