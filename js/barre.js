@@ -103,17 +103,23 @@ function rangsEtat() {
 // Le rang suivant, avec ce qu'il reste à faire : c'est ça qui donne envie d'y retourner.
 function prochainRang() {
   const n = niv(), {auto, coches, maxPompes} = rangsEtat(), rec = recordTraction();
-  const faitsT = n.tractions.filter(([k]) => !auto.has(k) && !coches.has(k));
-  const t = faitsT.find(([, , , r]) => r);
-  if (t) {
-    const [k, txt, , r] = t;
+  const reste = [];
+  n.tractions.forEach(([k, txt, , r], i) => {
+    if (auto.has(k) || coches.has(k)) return;
+    if (!r) { reste.push({k, txt, reste: null, i}); return; }
     const best = Math.max(0, ...Object.values(barreJours).map(j => meilleure(j, r.cols)));
-    return {k, txt, reste: Math.max(0, r.n - best), unite: 'traction', actuel: best, cible: r.n};
-  }
-  const p = n.pompes.find(([k, seuil]) => !auto.has(k) && maxPompes < seuil);
-  if (p) return {k: p[0], txt: p[1] + ' pompes d’affilée', reste: p[1] - maxPompes, unite: 'pompe', actuel: maxPompes, cible: p[1]};
-  if (faitsT.length) return {k: faitsT[0][0], txt: faitsT[0][1], reste: null};
-  return null;
+    reste.push({k, txt, reste: Math.max(0, r.n - best), actuel: best, cible: r.n, i});
+  });
+  n.pompes.forEach(([k, seuil], i) => {
+    if (auto.has(k)) return;
+    reste.push({k, txt: seuil + ' pompes d’affilée', reste: seuil - maxPompes, actuel: maxPompes, cible: seuil, i: i + 10});
+  });
+  if (!reste.length) return null;
+  // Le plus proche d'abord : viser un rang à 1 de l'objectif motive plus que le premier de la liste.
+  const chiffres = reste.filter(r => r.reste !== null);
+  if (!chiffres.length) return reste[0];
+  chiffres.sort((a, b) => a.reste - b.reste || a.i - b.i);
+  return chiffres[0];
 }
 // Régularité de la semaine affichée, et série de jours consécutifs jusqu'à aujourd'hui.
 function reguliarite(semaine) {
@@ -153,6 +159,20 @@ function saisieHtml() {
     </div></div>`;
 }
 
+// Une ligne de rang. franchis = true : ceux déjà obtenus, rangés derrière un repli.
+function rangsHtml(franchis) {
+  const n = niv(), {auto, coches} = rangsEtat();
+  const ligne = (k, t, regle, cochable) => {
+    const parAuto = auto.has(k), ok = parAuto || coches.has(k);
+    if (ok !== !!franchis) return '';
+    const dedans = `<span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${esc(t)}</span>${regle ? '<i class="autoflag">auto</i>' : ''}`;
+    return `<li class="${ok ? 'ok' : ''}">${parAuto || !cochable
+      ? `<span>${dedans}</span>`
+      : `<button type="button" data-barre="rang" data-k="${k}" aria-pressed="${ok}">${dedans}</button>`}</li>`;
+  };
+  return n.tractions.map(([k, t, , regle]) => ligne(k, t, regle, true)).join('')
+    + n.pompes.map(([k, seuil]) => ligne(k, seuil + ' pompes d’affilée', true, false)).join('');
+}
 function barreHtml() {
   if (!me) return `<section class="carte"><h3>Tractions &amp; pompes</h3>
     <p class="meta">Dis-moi ton prénom pour ouvrir ton carnet.</p>
@@ -169,6 +189,9 @@ function barreHtml() {
   const recTr = recordTraction();
   const faits = n.cols.filter(c => series(j, c.k).length);
   const reg = reguliarite(semaine);
+  const tousRangs = n.tractions.map(([k]) => k).concat(n.pompes.map(([k]) => k));
+  const nbFranchis = tousRangs.filter(k => auto.has(k) || coches.has(k)).length;
+  const nbRestants = tousRangs.length - nbFranchis;
 
   return `
   <section class="carte barre">
@@ -233,17 +256,11 @@ function barreHtml() {
 
   <section class="carte barre">
     <h4>Rangs à franchir</h4>
+    ${nbFranchis ? `<details class="franchis"><summary>${nbFranchis} rang${nbFranchis > 1 ? 's' : ''} franchi${nbFranchis > 1 ? 's' : ''}</summary><ul class="rangs">${rangsHtml(true)}</ul></details>` : ''}
     <ul class="rangs">
-      ${n.tractions.map(([k, t, , regle]) => {
-        const parAuto = auto.has(k), ok = parAuto || coches.has(k);
-        const dedans = `<span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${esc(t)}</span>${regle ? '<i class="autoflag">auto</i>' : ''}`;
-        return `<li class="${ok ? 'ok' : ''}">${parAuto
-          ? `<span>${dedans}</span>`
-          : `<button type="button" data-barre="rang" data-k="${k}" aria-pressed="${ok}">${dedans}</button>`}</li>`;
-      }).join('')}
-      ${n.pompes.map(([k, seuil]) => `<li class="${auto.has(k) ? 'ok' : ''}">
-        <span><span class="coche" aria-hidden="true">${auto.has(k) ? '✓' : ''}</span><b>${k}</b> <span class="rtxt">${seuil} pompes d’affilée</span><i class="autoflag">auto</i></span></li>`).join('')}
+      ${rangsHtml(false)}
     </ul>
+    ${barreProfil.niveau === 1 && !nbRestants ? '<button type="button" class="btn primary" data-barre="niveau" data-n="2">Passer au niveau 2</button>' : ''}
     <p class="meta">Tes records : <b>${recTr}</b> traction${recTr > 1 ? 's' : ''} d’affilée, <b>${maxPompes}</b> pompe${maxPompes > 1 ? 's' : ''} d’affilée.
       Les rangs « auto » se cochent d’après tes séries ; les autres, à toi de les cocher.</p>
   </section>`;
@@ -285,16 +302,22 @@ document.addEventListener('click', async e => {
       : s.n + ' traction' + (s.n > 1 ? 's' : '') + (s.p ? ' et ' + s.p + ' pompes' : '') + ', c’est noté.');
     return;
   }
-  if (a === 'delser') {
-    const j = jourDe(today), k = b.dataset.k, l = series(j, k).slice();
-    l.splice(+b.dataset.i, 1);
-    j.tractions = Object.assign({}, j.tractions);
-    if (l.length) j.tractions[k] = l; else delete j.tractions[k];
-    barreJours[today] = j; renderBarre(); sauverJour(today); return;
-  }
-  if (a === 'delpompe') {
-    const j = jourDe(today); j.pompes = (j.pompes || []).slice(); j.pompes.splice(+b.dataset.i, 1);
-    barreJours[today] = j; renderBarre(); sauverJour(today); return;
+  if (a === 'delser' || a === 'delpompe') {
+    // Un appui suffit à retirer une série : on propose donc de revenir en arrière.
+    const j = jourDe(today), i = +b.dataset.i;
+    const avant = {tractions: JSON.parse(JSON.stringify(j.tractions || {})), pompes: (j.pompes || []).slice()};
+    let quoi;
+    if (a === 'delser') {
+      const k = b.dataset.k, l = series(j, k).slice(); quoi = l[i] + (l[i] > 1 ? ' tractions retirées' : ' traction retirée');
+      l.splice(i, 1);
+      j.tractions = Object.assign({}, j.tractions);
+      if (l.length) j.tractions[k] = l; else delete j.tractions[k];
+    } else {
+      j.pompes = (j.pompes || []).slice(); quoi = j.pompes[i] + (j.pompes[i] > 1 ? ' pompes retirées' : ' pompe retirée'); j.pompes.splice(i, 1);
+    }
+    barreJours[today] = j; renderBarre(); sauverJour(today);
+    toast(quoi, {label: 'Annuler', fn: () => { barreJours[today] = avant; renderBarre(); sauverJour(today); }}, 5000);
+    return;
   }
   if (a === 'rang') {
     const k = b.dataset.k, r = new Set(barreProfil.rangs || []);

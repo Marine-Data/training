@@ -570,3 +570,10 @@ details.desc>p{margin:0}
 .semaine li>button{display:grid;grid-template-columns:3.4em 1fr auto;align-items:baseline;gap:8px}
 .semaine .val small{white-space:nowrap}
 .semaine .val:last-child{text-align:right;white-space:nowrap}
+
+.franchis{margin-bottom:6px}
+.franchis>summary{cursor:pointer;list-style:none;padding:8px 2px;font-size:.82rem;font-weight:800;
+  text-transform:uppercase;letter-spacing:.04em;color:var(--encre-douce);width:max-content}
+.franchis>summary::-webkit-details-marker{display:none}
+.franchis>summary::before{content:'› '}
+.franchis[open]>summary::before{content:'⌄ '}
