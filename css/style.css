@@ -505,10 +505,13 @@ details.desc>p{margin:0}
 .grille tbody td{min-width:124px;padding:6px 8px}
 
 /* Les cases : on les coche au doigt, on les relie au glissé */
-.cases{display:flex;align-items:center;justify-content:center;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+.cases{display:flex;align-items:center;justify-content:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent}
 .case{flex:none;width:22px;height:30px;padding:0;background:var(--papier);cursor:pointer;
   border:var(--trait-fin) solid var(--encre)}
-.case{display:flex;align-items:center;justify-content:center;font:inherit;line-height:1}
+.case{display:flex;align-items:center;justify-content:center;font:inherit;line-height:1;
+  -webkit-tap-highlight-color:transparent;transition:background-color .08s linear,border-color .08s linear}
+@media (prefers-reduced-motion:reduce){.case{transition:none}}
 .case.on{background:var(--foret);border-color:var(--foret);color:#fff}
 .case.on::after{content:'✓';font-size:.95rem;font-weight:800}
 .case.vise{outline:2px solid var(--electrique);outline-offset:-2px}

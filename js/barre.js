@@ -136,26 +136,37 @@ function barreHtml() {
 function renderBarre() { const el = $('viewBarre'); if (el) el.innerHTML = barreHtml(); }
 
 /* --- Cocher et relier --- */
+// Pendant le glissé, on ne reconstruit pas le tableau : on déplace juste la surbrillance,
+// sinon la case sous le doigt est remplacée à chaque pas et le geste tremble.
 function caseSous(x, y) {
   const el = document.elementFromPoint(x, y); if (!el) return null;
   const c = el.closest('.case'); if (!c) return null;
   const s = c.closest('.cases'); if (!s) return null;
   const [d, k] = s.dataset.cell.split('|');
-  return {d, k, i: +c.dataset.i};
+  return {d, k, i: +c.dataset.i, strip: s};
+}
+function marquerVise(strip, a, b) {
+  strip.querySelectorAll('.case').forEach((c, i) => c.classList.toggle('vise', i >= a && i <= b));
 }
 document.addEventListener('pointerdown', e => {
   const c = caseSous(e.clientX, e.clientY); if (!c) return;
-  barreGeste = {d: c.d, k: c.k, debut: c.i, fin: c.i};
+  e.preventDefault();
+  barreGeste = {d: c.d, k: c.k, debut: c.i, fin: c.i, strip: c.strip, id: e.pointerId};
+  try { c.strip.setPointerCapture(e.pointerId); } catch (err) {}
+  marquerVise(c.strip, c.i, c.i);
 });
 document.addEventListener('pointermove', e => {
-  if (!barreGeste) return;
+  const g = barreGeste; if (!g) return;
   const c = caseSous(e.clientX, e.clientY);
-  if (!c || c.d !== barreGeste.d || c.k !== barreGeste.k || c.i === barreGeste.fin) return;
-  barreGeste.fin = c.i; renderBarre();
+  if (!c || c.d !== g.d || c.k !== g.k || c.i === g.fin) return;
+  g.fin = c.i;
+  marquerVise(g.strip, Math.min(g.debut, g.fin), Math.max(g.debut, g.fin));
 });
-document.addEventListener('pointerup', () => {
+function finGeste(annule) {
   const g = barreGeste; if (!g) return;
   barreGeste = null;
+  try { g.strip.releasePointerCapture(g.id); } catch (err) {}
+  if (annule) { marquerVise(g.strip, -1, -1); return; }
   const cell = cellule(g.d, g.k);
   const a = Math.min(g.debut, g.fin), b = Math.max(g.debut, g.fin);
   if (a === b) {
@@ -170,8 +181,9 @@ document.addEventListener('pointerup', () => {
     if (deja) { if (a > 0) cell.l[a - 1] = false; if (b < BARRE_CASES - 1) cell.l[b] = false; }
   }
   renderBarre(); sauverJour(g.d);
-});
-document.addEventListener('pointercancel', () => { if (barreGeste) { barreGeste = null; renderBarre(); } });
+}
+document.addEventListener('pointerup', () => finGeste(false));
+document.addEventListener('pointercancel', () => finGeste(true));
 
 document.addEventListener('change', e => {
   const i = e.target.closest('.pompe'); if (!i) return;
