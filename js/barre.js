@@ -2,7 +2,7 @@
 // On coche une case en appuyant dessus ; on relie une série en glissant d'une case à l'autre.
 // Une ligne par personne et par jour dans ft_barre.
 
-const BARRE_CASES = 6;    // minimum de cases de tractions par jour et par colonne
+const BARRE_CASES = 4;    // minimum de cases de tractions par jour et par colonne
 const BARRE_POMPES = 3;   // minimum de cases de pompes par jour (1 case = 1 série)
 const BARRE_MAX = 20;     // au-delà, la ligne n'est plus lisible
 // La colonne s'allonge dès que la case la plus à droite de la semaine est cochée,
@@ -40,7 +40,6 @@ const BARRE_NIVEAUX = {
 let barreProfil = {niveau: 1};
 let barreJours = {};        // "2026-12-12" → {tractions:{k:{c:[bool], l:[bool]}}, pompes:[n|null]}
 let barreLundi = '';
-let barreGeste = null;      // glissé en cours : {d, k, debut, fin}
 
 const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
 const lundiDe = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
@@ -93,7 +92,8 @@ function celluleHtml(d, k, n, nomCol) {
   const jour = jolieDate(d, {weekday: 'long', day: 'numeric', month: 'long'});
   let h = '<span class="cases" data-cell="' + d + '|' + k + '">';
   for (let i = 0; i < n; i++) {
-    if (i) h += `<i class="lien${cell.l[i - 1] ? ' on' : ''}" aria-hidden="true"></i>`;
+    if (i) h += `<button type="button" class="lien${cell.l[i - 1] ? ' on' : ''}" data-l="${i - 1}"
+      aria-pressed="${cell.l[i - 1]}" aria-label="Relier les cases ${i} et ${i + 1} — ${esc(jour)}, ${esc(nomCol)}"></button>`;
     h += `<button type="button" class="case${cell.c[i] ? ' on' : ''}" data-i="${i}"
       aria-pressed="${cell.c[i]}" aria-label="${esc(jour)}, ${esc(nomCol)}, case ${i + 1}"></button>`;
   }
@@ -133,7 +133,7 @@ function barreHtml() {
           <th scope="col" class="pcol"><small>1 case = 1 série</small>Pompes<span>Note le nombre</span></th></tr></thead>
         <tbody>
           ${semaine.map(d => `<tr${d === today ? ' class="auj"' : ''}>
-            <th scope="row" class="jcol">${jolieDate(d, {weekday: 'long'})}</th>
+            <th scope="row" class="jcol"><span class="court">${jolieDate(d, {weekday: 'short'})}</span><span class="long">${jolieDate(d, {weekday: 'long'})}</span></th>
             ${n.cols.map(c => `<td>${celluleHtml(d, c.k, cases[c.k], c.milieu + ' ' + c.bas)}</td>`).join('')}
             <td class="pcol">${Array.from({length: pompes}, (_, i) => {
               const v = (jourDe(d).pompes || [])[i];
@@ -143,7 +143,8 @@ function barreHtml() {
         </tbody>
       </table>
     </div></div>
-    <p class="meta mini">Appuie sur une case pour la cocher. Glisse d’une case à l’autre pour relier une série.</p>
+    <p class="meta mini">Appuie sur une case pour la cocher, et entre deux cases pour les relier quand elles sont faites d’affilée.
+      <span class="portrait-seul">Tourne ton téléphone pour voir tout le tableau d’un coup.</span></p>
   </section>`;
 }
 
@@ -160,56 +161,33 @@ function majDegrade(g) {
   g.parentElement.classList.toggle('debut', g.scrollLeft > 4);
 }
 
-/* --- Cocher et relier --- */
-// Pendant le glissé, on ne reconstruit pas le tableau : on déplace juste la surbrillance,
-// sinon la case sous le doigt est remplacée à chaque pas et le geste tremble.
-function caseSous(x, y) {
-  const el = document.elementFromPoint(x, y); if (!el) return null;
-  const c = el.closest('.case'); if (!c) return null;
-  const s = c.closest('.cases'); if (!s) return null;
-  const [d, k] = s.dataset.cell.split('|');
-  return {d, k, i: +c.dataset.i, strip: s};
+/* --- Cocher et relier, au toucher --- */
+// Appuyer sur une case la coche ; appuyer entre deux cases les relie.
+// Aucun glissé : le doigt reste libre de faire défiler le tableau latéralement.
+function agirSurCase(strip, i) {
+  const [d, k] = strip.dataset.cell.split('|');
+  const cell = cellule(d, k);
+  while (cell.c.length <= i) { cell.c.push(false); cell.l.push(false); }
+  cell.c[i] = !cell.c[i];
+  if (!cell.c[i]) { if (i > 0) cell.l[i - 1] = false; if (i < cell.l.length) cell.l[i] = false; }
+  renderBarre(); sauverJour(d);
 }
-function marquerVise(strip, a, b) {
-  strip.querySelectorAll('.case').forEach((c, i) => c.classList.toggle('vise', i >= a && i <= b));
+function agirSurLien(strip, i) {
+  const [d, k] = strip.dataset.cell.split('|');
+  const cell = cellule(d, k);
+  while (cell.c.length <= i + 1) { cell.c.push(false); cell.l.push(false); }
+  const neuf = !cell.l[i];
+  cell.l[i] = neuf;
+  // Relier deux cases, c'est dire qu'elles ont été faites d'affilée : on les coche au besoin.
+  if (neuf) { cell.c[i] = true; cell.c[i + 1] = true; }
+  renderBarre(); sauverJour(d);
 }
-document.addEventListener('pointerdown', e => {
-  const c = caseSous(e.clientX, e.clientY); if (!c) return;
-  e.preventDefault();
-  barreGeste = {d: c.d, k: c.k, debut: c.i, fin: c.i, strip: c.strip, id: e.pointerId};
-  try { c.strip.setPointerCapture(e.pointerId); } catch (err) {}
-  marquerVise(c.strip, c.i, c.i);
+document.addEventListener('click', e => {
+  const strip = e.target.closest('.cases'); if (!strip) return;
+  const c = e.target.closest('.case'), l = e.target.closest('.lien');
+  if (c) agirSurCase(strip, +c.dataset.i);
+  else if (l) agirSurLien(strip, +l.dataset.l);
 });
-document.addEventListener('pointermove', e => {
-  const g = barreGeste; if (!g) return;
-  const c = caseSous(e.clientX, e.clientY);
-  if (!c || c.d !== g.d || c.k !== g.k || c.i === g.fin) return;
-  g.fin = c.i;
-  marquerVise(g.strip, Math.min(g.debut, g.fin), Math.max(g.debut, g.fin));
-});
-function finGeste(annule) {
-  const g = barreGeste; if (!g) return;
-  barreGeste = null;
-  try { g.strip.releasePointerCapture(g.id); } catch (err) {}
-  if (annule) { marquerVise(g.strip, -1, -1); return; }
-  const cell = cellule(g.d, g.k);
-  const a = Math.min(g.debut, g.fin), b = Math.max(g.debut, g.fin);
-  while (cell.c.length <= b) { cell.c.push(false); cell.l.push(false); }
-  if (a === b) {
-    // Appui simple : on coche, ou on décoche en détachant ses liens.
-    cell.c[a] = !cell.c[a];
-    if (!cell.c[a]) { if (a > 0) cell.l[a - 1] = false; if (a < BARRE_CASES - 1) cell.l[a] = false; }
-  } else {
-    // Glissé : les cases traversées sont cochées et reliées ; un second glissé défait la série.
-    const deja = cell.c.slice(a, b + 1).every(Boolean) && cell.l.slice(a, b).every(Boolean);
-    for (let i = a; i <= b; i++) cell.c[i] = !deja;
-    for (let i = a; i < b; i++) cell.l[i] = !deja;
-    if (deja) { if (a > 0) cell.l[a - 1] = false; if (b < BARRE_CASES - 1) cell.l[b] = false; }
-  }
-  renderBarre(); sauverJour(g.d);
-}
-document.addEventListener('pointerup', () => finGeste(false));
-document.addEventListener('pointercancel', () => finGeste(true));
 
 document.addEventListener('change', e => {
   const i = e.target.closest('.pompe'); if (!i) return;

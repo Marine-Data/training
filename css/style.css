@@ -494,34 +494,37 @@ details.desc>p{margin:0}
 .grille:focus-visible{outline:2px solid var(--electrique);outline-offset:2px}
 .grille table{border-collapse:collapse;width:100%}
 .grille th,.grille td{border:var(--trait-fin) solid var(--encre);padding:0;text-align:center;vertical-align:middle}
-.grille thead th{padding:6px 8px;font-size:.78rem;font-weight:800;line-height:1.2;background:var(--surface);white-space:nowrap}
+.grille thead th{padding:5px 6px;font-size:.72rem;font-weight:800;line-height:1.2;background:var(--trame);white-space:nowrap}
 .grille thead th small,.grille thead th span{display:block;font-weight:400;color:var(--encre-douce)}
 .grille thead th small{font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
 .grille thead th span{font-size:.7rem}
-.grille .jcol{position:sticky;left:0;z-index:2;background:var(--papier);text-align:left;padding:6px 10px;
+.grille .jcol{position:sticky;left:0;z-index:2;background:var(--papier);text-align:left;padding:6px 8px;
   font-weight:700;text-transform:capitalize;white-space:nowrap;box-shadow:1px 0 0 var(--encre)}
-.grille thead .jcol{background:var(--surface);z-index:3}
+.grille thead .jcol{background:var(--trame);z-index:3}
 .grille tr.auj .jcol{background:var(--electrique);color:#fff}
-.grille tbody td{min-width:124px;padding:6px 8px}
+.grille tbody td{min-width:0;padding:5px 6px}
 
-/* Les cases : on les coche au doigt, on les relie au glissé */
-.cases{display:flex;align-items:center;justify-content:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+/* Les cases : on coche une case, on touche entre deux cases pour les relier */
+.cases{display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;
   -webkit-tap-highlight-color:transparent}
-.case{flex:none;width:22px;height:30px;padding:0;background:var(--papier);cursor:pointer;
-  border:var(--trait-fin) solid var(--encre)}
-.case{display:flex;align-items:center;justify-content:center;font:inherit;line-height:1;
-  -webkit-tap-highlight-color:transparent;transition:background-color .08s linear,border-color .08s linear}
-@media (prefers-reduced-motion:reduce){.case{transition:none}}
+.case,.lien{-webkit-tap-highlight-color:transparent;flex:none;padding:0;cursor:pointer;background:transparent;border:0}
+.case{width:20px;height:26px;background:var(--papier);border:var(--trait-fin) solid var(--encre);
+  display:flex;align-items:center;justify-content:center;line-height:1;
+  transition:background-color .08s linear,border-color .08s linear}
 .case.on{background:var(--foret);border-color:var(--foret);color:#fff}
-.case.on::after{content:'✓';font-size:.95rem;font-weight:800}
-.case.vise{outline:2px solid var(--electrique);outline-offset:-2px}
-.lien{flex:none;width:7px;height:3px;background:transparent}
-.lien.on{background:var(--encre)}
+.case.on::after{content:'✓';font-size:.8rem;font-weight:800}
+.case:focus-visible,.lien:focus-visible{outline:2px solid var(--electrique);outline-offset:1px}
+/* Le lien a une zone de touche confortable, mais ne dessine qu'un trait fin */
+.lien{width:14px;height:26px;position:relative}
+.lien::after{content:'';position:absolute;left:1px;right:1px;top:50%;height:3px;margin-top:-1.5px;
+  background:var(--encre);opacity:.12;border-radius:2px}
+.lien.on::after{opacity:1}
+@media (prefers-reduced-motion:reduce){.case{transition:none}}
 
 /* Pompes : un nombre par case, comme sur la fiche */
-.grille .pcol{min-width:150px}
+.grille .pcol{min-width:0}
 .grille td.pcol{padding:6px 6px;display:flex;gap:4px;justify-content:center}
-input.pompe{width:42px;min-height:34px;margin:0;padding:2px;text-align:center;font:inherit;font-size:1rem;
+input.pompe{width:36px;min-height:30px;margin:0;padding:2px;text-align:center;font:inherit;font-size:.95rem;
   font-variant-numeric:tabular-nums;color:var(--encre);background:var(--papier);
   border:var(--trait-fin) solid var(--encre);border-radius:0;-moz-appearance:textfield}
 input.pompe::-webkit-outer-spin-button,input.pompe::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -536,3 +539,24 @@ input.pompe:focus-visible{outline:2px solid var(--electrique);outline-offset:-2p
 .grillewrap.suite::after{opacity:.95}
 .grillewrap.debut::before{opacity:.95}
 @media (prefers-reduced-motion:reduce){.grillewrap::after,.grillewrap::before{transition:none}}
+
+/* Jour : abrégé en portrait, en toutes lettres quand l'écran est large */
+.grille .jcol .long{display:none}
+.portrait-seul{display:inline}
+@media (min-width:640px),(orientation:landscape){
+  .grille .jcol .court{display:none}
+  .grille .jcol .long{display:inline}
+  .portrait-seul{display:none}
+}
+/* Paysage : le tableau sort de la carte et prend toute la largeur de l'écran */
+@media (orientation:landscape){
+  .carnet .grillewrap{width:100vw;margin-left:calc(-50vw + 50%);margin-right:calc(-50vw + 50%)}
+  .carnet .grillewrap .grille{border-left:0;border-right:0}
+  .case{width:17px;height:24px}
+  .case.on::after{font-size:.72rem}
+  .lien{width:10px;height:24px}
+  input.pompe{width:34px;min-height:28px;font-size:.88rem}
+  .grille thead th{font-size:.68rem;padding:4px}
+  .grille tbody td{padding:4px}
+  .grille .jcol{padding:4px 8px}
+}
