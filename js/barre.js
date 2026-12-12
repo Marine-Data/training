@@ -47,7 +47,6 @@ let barreProfil = {niveau: 1, rangs: []};
 let barreJours = {};            // "2026-12-12" → {tractions:{k:[n,…]}, pompes:[n,…]}
 let barreLundi = '';
 let barreSaisie = null;         // panneau de saisie ouvert : {k, n, p, d}
-let barreDetail = '';           // jour déplié dans la grille
 
 const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
 // Ancien format : {libre: 3}. Nouveau : {libre: [2, 1]}. On lit les deux.
@@ -130,6 +129,16 @@ function reguliarite(semaine) {
   return {actifs, suite};
 }
 const recordTraction = () => Math.max(0, ...Object.values(barreJours).map(j => meilleure(j, niv().cols.map(c => c.k))));
+
+// Comme sur la fiche : une coche par traction, et on relie celles faites d'affilée.
+function cochesHtml(ser) {
+  if (!ser.length) return '';
+  return ser.map(nb => {
+    const n = +nb || 0;
+    if (n > 6) return `<span class="grp long">✓<b>×${n}</b></span>`;
+    return `<span class="grp">${'<i>✓</i>'.repeat(n)}</span>`;
+  }).join('');
+}
 
 /* --- Saisie d'un passage : prise, nombre d'affilée, pompes --- */
 function saisieHtml() {
@@ -235,20 +244,27 @@ function barreHtml() {
         <button type="button" class="btn small" data-barre="sem" data-d="7" aria-label="Semaine suivante"${barreLundi === lundiDe(today) ? ' disabled' : ''}>›</button>
       </span>
     </div>
-    <ul class="semaine">
-      ${semaine.map(d => {
-        const x = jourDe(d), tr = totalTr(x), po = totalPo(x), ouvert = barreDetail === d;
-        const best = meilleure(x, n.cols.map(c => c.k));
-        return `<li class="${d === today ? 'auj' : ''}${tr || po ? '' : ' rien'}">
-          <button type="button" data-barre="detail" data-d="${d}" aria-expanded="${ouvert}"${tr || po ? '' : ' disabled'}>
-            <span class="jour">${jolieDate(d, {weekday: 'short'})}</span>
-            <span class="val">${tr ? `<b>${tr}</b> traction${tr > 1 ? 's' : ''}${best > 1 ? ` <small>(${best} d’affilée)</small>` : ''}` : '<span class="vide">—</span>'}</span>
-            <span class="val">${po ? `<b>${po}</b> pompes` : ''}</span>
-          </button>
-          ${ouvert && (tr || po) ? `<div class="detail">${n.cols.filter(c => series(x, c.k).length).map(c =>
-            `<p>${esc(c.court)} : ${series(x, c.k).join(' + ')}</p>`).join('')}${(x.pompes || []).length ? `<p>Pompes : ${x.pompes.join(' + ')}</p>` : ''}</div>` : ''}</li>`;
-      }).join('')}
-    </ul>
+    <div class="grille" tabindex="0" role="region" aria-label="Grille de la semaine, défile latéralement">
+      <table>
+        <thead><tr><th scope="col" class="jcol">Jour</th>
+          ${n.cols.map(c => `<th scope="col"><span>${esc(c.court).replace(' ', '<br>')}</span><small>${esc(c.s)}</small></th>`).join('')}
+          <th scope="col">Pompes</th></tr></thead>
+        <tbody>
+          ${semaine.map(d => {
+            const x = jourDe(d), auj = d === today;
+            return `<tr${auj ? ' class="auj"' : ''}>
+              <th scope="row" class="jcol">${jolieDate(d, {weekday: 'short'})}</th>
+              ${n.cols.map(c => `<td>${cochesHtml(series(x, c.k))}</td>`).join('')}
+              <td class="pcol">${(x.pompes || []).length ? x.pompes.map(p => `<i>${p}</i>`).join('') : ''}</td></tr>`;
+          }).join('')}
+        </tbody>
+        <tfoot><tr><th scope="row" class="jcol">Total</th>
+          ${n.cols.map(c => { const t = semaine.reduce((a, d) => a + series(jourDe(d), c.k).reduce((u, v) => u + (+v || 0), 0), 0);
+            return `<td>${t || ''}</td>`; }).join('')}
+          <td class="pcol">${semPo || ''}</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="meta mini">Fais glisser la grille pour voir les dernières colonnes.</p>
     <p class="meta"><b>${semTr}</b> traction${semTr > 1 ? 's' : ''} · <b>${semPo}</b> pompe${semPo > 1 ? 's' : ''} · <b>${reg.actifs}</b> jour${reg.actifs > 1 ? 's' : ''} sur 7${
       precTr || precPo ? ` — la semaine précédente : ${precTr} et ${precPo}` : ''}${
       reg.suite > 1 ? ` · ${reg.suite} jours d’affilée en ce moment` : ''}</p>
@@ -274,8 +290,7 @@ document.addEventListener('click', async e => {
 
   if (a === 'nom') { if (await ensureName()) { await loadBarre(); renderBarre(); } return; }
   if (a === 'niveau') { barreProfil.niveau = +b.dataset.n; barreSaisie = null; renderBarre(); sauverProfil(); return; }
-  if (a === 'sem') { barreLundi = addDays(barreLundi, +b.dataset.d); barreDetail = ''; renderBarre(); return; }
-  if (a === 'detail') { barreDetail = barreDetail === b.dataset.d ? '' : b.dataset.d; renderBarre(); return; }
+  if (a === 'sem') { barreLundi = addDays(barreLundi, +b.dataset.d); renderBarre(); return; }
 
   if (a === 'ouvrir') {
     // On repropose la dernière prise utilisée : deux appuis suffisent pour un passage ordinaire.
