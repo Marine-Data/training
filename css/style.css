@@ -135,8 +135,9 @@ textarea{resize:vertical;min-height:70px}
 
 /* Message temporaire */
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--encre);color:var(--papier);border:var(--trait) solid var(--encre);
-  padding:10px 16px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;box-shadow:var(--decal) var(--decal) 0 var(--electrique)}
-.toast-act{font:inherit;font-weight:800;color:var(--papier);background:none;border:0;text-decoration:underline;text-decoration-color:var(--electrique);text-decoration-thickness:2px;cursor:pointer;padding:6px 4px}
+  padding:10px 16px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;box-shadow:var(--decal) var(--decal) 0 var(--electrique);
+  z-index:60}   /* au-dessus des dialogues et des barres collantes : sinon « Annuler » n'est pas tapable */
+.toast-act{font:inherit;font-weight:800;color:var(--papier);background:none;border:0;text-decoration:underline;text-decoration-color:var(--electrique);text-decoration-thickness:2px;cursor:pointer;padding:6px 4px;min-height:44px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 :focus-visible{outline:3px solid var(--electrique-txt);outline-offset:3px}
@@ -489,6 +490,14 @@ details.desc>p{margin:0}
 .carnet .barrehead.sem{margin:14px 0 8px}
 .nivsel{display:flex;gap:6px}
 .meta.mini{font-size:.8rem;margin-top:8px}
+/* Le titre de la semaine est aussi le bouton « revenir à cette semaine » : il en garde l'allure. */
+.semtitre{all:unset;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;
+  border-bottom:var(--trait-fin) solid var(--trame)}
+.semtitre:focus-visible{outline:var(--trait) solid var(--electrique);outline-offset:2px}
+/* Ce qui a été fait dans la semaine, sur une ligne, sous le tableau. */
+.bilan{margin:10px 0 0;font-size:.95rem;font-variant-numeric:tabular-nums}
+.bilan strong{font-weight:800}
+.bilan .meta{font-size:.85rem}
 
 .grille{overflow-x:auto;-webkit-overflow-scrolling:touch;border:var(--trait) solid var(--encre);background:var(--papier)}
 .grille:focus-visible{outline:2px solid var(--electrique);outline-offset:2px}

@@ -42,6 +42,11 @@ let barreJours = {};        // "2026-12-12" → {tractions:{k:{c:[bool], l:[bool
 let barreLundi = '';
 
 const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
+// Une même colonne ne veut pas dire la même chose d'un niveau à l'autre (au niveau 2, la
+// descente se fait sans élastique) : chaque niveau a donc ses propres cases. Le niveau 1 garde
+// les clés d'origine, pour ne rien perdre de ce qui a déjà été coché.
+const cleCol = k => barreProfil.niveau === 2 ? 'n2_' + k : k;
+const colonnes = () => niv().cols.map(c => Object.assign({}, c, {k: cleCol(c.k)}));
 const lundiDe = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const jolieDate = (d, opt) => new Intl.DateTimeFormat('fr-FR', opt || {day: 'numeric', month: 'short'}).format(new Date(d + 'T12:00:00'));
 const jourDe = d => barreJours[d] || (barreJours[d] = {tractions: {}, pompes: []});
@@ -74,10 +79,16 @@ async function loadBarre() {
 }
 async function sauverJour(d) {
   const j = jourDe(d);
-  try {
-    await api('/ft_barre?on_conflict=prenom,date', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'},
-      body: JSON.stringify({prenom: me, date: d, niveau: barreProfil.niveau, tractions: j.tractions, pompes: j.pompes, updated_at: new Date().toISOString()})});
-  } catch (e) { toast('Pas de réseau : réessaie dans un instant.'); }
+  const chemin = '/ft_barre?on_conflict=prenom,date';
+  const opts = {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates'},
+    body: JSON.stringify({prenom: me, date: d, niveau: barreProfil.niveau, tractions: j.tractions, pompes: j.pompes, updated_at: new Date().toISOString()})};
+  try { await api(chemin, opts); }
+  catch (e) {
+    // L'absence de réseau est déjà gérée par api(), qui met la coche en file d'attente.
+    // Arriver ici, c'est que le serveur a refusé : on garde la coche et on la renverra.
+    mettreEnAttente(chemin, opts, 'Enregistrement reporté : ce sera renvoyé tout seul.');
+    setTimeout(viderFileAttente, 15000);
+  }
 }
 async function sauverProfil() {
   try {
@@ -100,16 +111,30 @@ function celluleHtml(d, k, n, nomCol) {
   return h + '</span>';
 }
 
+// Ce qui a été fait dans la semaine : une case cochée = une traction, les pompes sont notées.
+function bilanSemaine(lundi) {
+  const cols = colonnes();
+  let tractions = 0, pompes = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(lundi, i);
+    if (!barreJours[d]) continue;   // pas de jour créé : rien à compter, et on n'en crée pas.
+    cols.forEach(c => cellule(d, c.k).c.forEach(v => { if (v) tractions++; }));
+    (jourDe(d).pompes || []).forEach(v => { if (v != null) pompes += +v || 0; });
+  }
+  return {tractions, pompes};
+}
+
 function barreHtml() {
   if (!me) return `<section class="carte"><h3>Tractions &amp; pompes</h3>
     <p class="meta">Dis-moi ton prénom pour ouvrir ton carnet.</p>
     <button type="button" class="btn primary" data-barre="nom">Commencer</button></section>`;
 
   if (!barreLundi) barreLundi = lundiDe(todayStr());
-  const n = niv(), today = todayStr();
+  const cols = colonnes(), today = todayStr();
   const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
-  const cases = {}; n.cols.forEach(c => cases[c.k] = nbCases(semaine, c.k));
+  const cases = {}; cols.forEach(c => cases[c.k] = nbCases(semaine, c.k));
   const pompes = nbPompes(semaine);
+  const ici = bilanSemaine(barreLundi), avant = bilanSemaine(addDays(barreLundi, -7));
 
   return `<section class="carte carnet">
     <div class="barrehead">
@@ -119,7 +144,9 @@ function barreHtml() {
       </div>
     </div>
     <div class="barrehead sem">
-      <h4>Semaine du ${jolieDate(barreLundi)} au ${jolieDate(addDays(barreLundi, 6))}</h4>
+      <h4><button type="button" class="semtitre" data-barre="auj"
+        aria-label="Semaine du ${jolieDate(barreLundi)} au ${jolieDate(addDays(barreLundi, 6))} — revenir à cette semaine"
+        >Semaine du ${jolieDate(barreLundi)} au ${jolieDate(addDays(barreLundi, 6))}</button></h4>
       <span class="semnav">
         <button type="button" class="btn small" data-barre="sem" data-d="-7" aria-label="Semaine précédente">‹</button>
         <button type="button" class="btn small" data-barre="sem" data-d="7" aria-label="Semaine suivante"${barreLundi === lundiDe(today) ? ' disabled' : ''}>›</button>
@@ -129,12 +156,12 @@ function barreHtml() {
     <div class="grillewrap"><div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
-          ${n.cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}<span>${esc(c.bas)}</span></th>`).join('')}
+          ${cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}<span>${esc(c.bas)}</span></th>`).join('')}
           <th scope="col" class="pcol"><small>1 case = 1 série</small>Pompes<span>Note le nombre</span></th></tr></thead>
         <tbody>
           ${semaine.map(d => `<tr${d === today ? ' class="auj"' : ''}>
             <th scope="row" class="jcol"><span class="court">${jolieDate(d, {weekday: 'short'})}</span><span class="long">${jolieDate(d, {weekday: 'long'})}</span></th>
-            ${n.cols.map(c => `<td>${celluleHtml(d, c.k, cases[c.k], c.milieu + ' ' + c.bas)}</td>`).join('')}
+            ${cols.map(c => `<td>${celluleHtml(d, c.k, cases[c.k], c.milieu + ' ' + c.bas)}</td>`).join('')}
             <td class="pcol">${Array.from({length: pompes}, (_, i) => {
               const v = (jourDe(d).pompes || [])[i];
               return `<input type="number" inputmode="numeric" min="0" max="999" class="pompe" data-p="${d}|${i}"
@@ -143,6 +170,8 @@ function barreHtml() {
         </tbody>
       </table>
     </div></div>
+    <p class="bilan"><strong>${ici.tractions}</strong> tractions · <strong>${ici.pompes}</strong> pompes<span class="meta">${
+      avant.tractions || avant.pompes ? ` — semaine précédente : ${avant.tractions} · ${avant.pompes}` : ''}</span></p>
     <p class="meta mini">Appuie sur une case pour la cocher, et entre deux cases pour les relier quand elles sont faites d’affilée.
       <span class="portrait-seul">Tourne ton téléphone pour voir tout le tableau d’un coup.</span></p>
   </section>`;
@@ -202,23 +231,39 @@ function majDegrade(g) {
 /* --- Cocher et relier, au toucher --- */
 // Appuyer sur une case la coche ; appuyer entre deux cases les relie.
 // Aucun glissé : le doigt reste libre de faire défiler le tableau latéralement.
+// Un appui de travers efface une coche, et parfois ses liens. On propose de revenir en arrière,
+// mais seulement quand quelque chose a été effacé : cocher n'a rien à annuler.
+function offrirRetour(d, k, avant, texte) {
+  toast(texte, {label: 'Annuler', fn: () => {
+    jourDe(d).tractions[k] = avant;
+    const s = document.querySelector(`.cases[data-cell="${d}|${k}"]`);
+    if (s) appliquer(s); else { renderBarre(); sauverJour(d); }
+  }}, 4500);
+}
+const copieCell = c => ({c: c.c.slice(), l: c.l.slice()});
+
 function agirSurCase(strip, i) {
   const [d, k] = strip.dataset.cell.split('|');
   const cell = cellule(d, k);
   while (cell.c.length <= i) { cell.c.push(false); cell.l.push(false); }
+  const avant = copieCell(cell);
   cell.c[i] = !cell.c[i];
-  if (!cell.c[i]) { if (i > 0) cell.l[i - 1] = false; if (i < cell.l.length) cell.l[i] = false; }
+  const efface = !cell.c[i];
+  if (efface) { if (i > 0) cell.l[i - 1] = false; if (i < cell.l.length) cell.l[i] = false; }
   appliquer(strip);
+  if (efface) offrirRetour(d, k, avant, 'Case décochée.');
 }
 function agirSurLien(strip, i) {
   const [d, k] = strip.dataset.cell.split('|');
   const cell = cellule(d, k);
   while (cell.c.length <= i + 1) { cell.c.push(false); cell.l.push(false); }
+  const avant = copieCell(cell);
   const neuf = !cell.l[i];
   cell.l[i] = neuf;
   // Relier deux cases, c'est dire qu'elles ont été faites d'affilée : on les coche au besoin.
   if (neuf) { cell.c[i] = true; cell.c[i + 1] = true; }
   appliquer(strip);
+  if (!neuf) offrirRetour(d, k, avant, 'Série séparée.');
 }
 // Le navigateur recentre la case touchée quand elle prend le focus. On ne bloque rien
 // (sinon le doigt ne ferait plus défiler le tableau) : on note la position avant, on la remet après.
@@ -262,4 +307,9 @@ document.addEventListener('click', async e => {
   if (a === 'nom') { if (await ensureName()) { await loadBarre(); renderBarre(); } return; }
   if (a === 'niveau') { barreProfil.niveau = +b.dataset.n; renderBarre(); sauverProfil(); return; }
   if (a === 'sem') { barreLundi = addDays(barreLundi, +b.dataset.d); renderBarre(); return; }
+  if (a === 'auj') {   // Appuyer sur le titre ramène à la semaine en cours, en un geste.
+    const l = lundiDe(todayStr());
+    if (l !== barreLundi) { barreLundi = l; renderBarre(); }
+    return;
+  }
 });

@@ -16,9 +16,9 @@ async function api(path, opts = {}) {
   if (!r.ok) { const t = await r.text(); const e = new Error(t || r.status); e.status = r.status; throw e; }
   return r.status === 204 || r.status === 201 && !String(r.headers.get('content-type')).includes('json') ? null : r.json().catch(() => null);
 }
-function mettreEnAttente(path, opts) {
+function mettreEnAttente(path, opts, msg) {
   setFileAttente([...fileAttente(), {path, method: opts.method, body: opts.body, headers: opts.headers || {}}]);
-  setTimeout(() => toast('Hors ligne : ce sera envoyé au retour du réseau 📶', null, 3500), 50);
+  setTimeout(() => toast(msg || 'Hors ligne : ce sera envoyé au retour du réseau 📶', null, 3500), 50);
   return null;
 }
 // Au retour du réseau : on envoie la file dans l'ordre, puis on recharge.
