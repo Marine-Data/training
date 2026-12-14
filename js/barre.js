@@ -27,13 +27,15 @@ const BARRE_NIVEAUX = {
       {k: 'sup_d',  haut: 'Élastique', milieu: 'Supination', bas: 'Descente'},
       {k: 'libre',  haut: 'Sans élastique', milieu: 'Traction', bas: 'Libre'}]
   },
+  // Niveau 2 : le sans-élastique passe devant, l'élastique ne sert plus qu'en fin de séance.
   2: {
     cols: [
-      {k: 'pron_m', haut: 'Élastique', milieu: 'Pronation', bas: 'Montée'},
-      {k: 'sup_m',  haut: 'Élastique', milieu: 'Supination', bas: 'Montée'},
-      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
-      {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
-      {k: 'libre',  haut: 'Sans élastique', milieu: 'Traction', bas: 'Complète'}]
+      {k: 'pron_m', haut: 'Sans élastique', milieu: 'Traction', bas: 'Libre'},
+      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Traction', bas: 'Descente libre'},
+      {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée libre'},
+      {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente libre'},
+      {k: 'pron_e', haut: 'Élastique', milieu: 'Traction', bas: ''},
+      {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: ''}]
   }
 };
 
@@ -156,7 +158,7 @@ function barreHtml() {
     <div class="grillewrap"><div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
-          ${cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}<span>${esc(c.bas)}</span></th>`).join('')}
+          ${cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}${c.bas ? `<span>${esc(c.bas)}</span>` : ''}</th>`).join('')}
           <th scope="col" class="pcol"><small>1 case = 1 série</small>Pompes<span>Note le nombre</span></th></tr></thead>
         <tbody>
           ${semaine.map(d => `<tr${d === today ? ' class="auj"' : ''}>
