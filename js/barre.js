@@ -31,9 +31,9 @@ const BARRE_NIVEAUX = {
   2: {
     cols: [
       {k: 'pron_m', haut: 'Sans élastique', milieu: 'Traction', bas: 'Libre'},
-      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Traction', bas: 'Descente libre'},
+      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Traction', bas: 'Descente lente'},
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée libre'},
-      {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente libre'},
+      {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
       {k: 'pron_e', haut: 'Élastique', milieu: 'Traction', bas: ''},
       {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: ''}]
   }
