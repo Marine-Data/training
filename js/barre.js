@@ -30,12 +30,12 @@ const BARRE_NIVEAUX = {
   // Niveau 2 : le sans-élastique passe devant, l'élastique ne sert plus qu'en fin de séance.
   2: {
     cols: [
-      {k: 'pron_m', haut: 'Sans élastique', milieu: 'Traction', bas: 'Libre'},
-      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Traction', bas: 'Descente lente'},
-      {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée libre'},
+      {k: 'pron_m', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Montée'},
+      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
+      {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
-      {k: 'pron_e', haut: 'Élastique', milieu: 'Traction', bas: ''},
-      {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: ''}]
+      {k: 'pron_e', haut: 'Élastique', milieu: 'Pronation', bas: 'Montée'},
+      {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: 'Descente'}]
   }
 };
 
