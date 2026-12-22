@@ -35,7 +35,7 @@ const BARRE_NIVEAUX = {
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
       {k: 'pron_e', haut: 'Élastique', milieu: 'Pronation', bas: 'Montée'},
-      {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: 'Descente'}]
+      {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: 'Montée'}]
   }
 };
 
