@@ -45,7 +45,7 @@ const BARRE_NIVEAUX = {
       {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
       {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: '1 case = 10', lot: 10, min: 3},
-      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: 'Pieds à la barre'},
+      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: '1 case = 5', lot: 5, min: 3},
       {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: '1 case = 5', lot: 5, min: 3}]
   }
 };
@@ -139,7 +139,7 @@ function bilanSemaine(lundi) {
 
 function bilanHtml() {
   const ici = bilanSemaine(barreLundi), avant = bilanSemaine(addDays(barreLundi, -7));
-  return `<strong>${ici.tractions}</strong> tractions · <strong>${ici.pompes}</strong> pompes<span class="meta">${
+  return `<strong>${ici.tractions}</strong> répétitions · <strong>${ici.pompes}</strong> pompes<span class="meta">${
     avant.tractions || avant.pompes ? ` — semaine précédente : ${avant.tractions} · ${avant.pompes}` : ''}</span>`;
 }
 function majBilan() {
