@@ -564,6 +564,9 @@ input.pompe:focus-visible{outline:2px solid var(--electrique);outline-offset:-2p
   .case{width:17px;height:24px}
   .case.on::after{font-size:.72rem}
   .lien{width:10px;height:24px}
+  /* Au niveau 3 il y a sept colonnes : on resserre encore pour tout montrer d'un coup d'œil. */
+  .grille.serre .case{width:15px}
+  .grille.serre .lien{width:8px}
   input.pompe{width:34px;min-height:28px;font-size:.88rem}
   /* Serré : au niveau 2 il y a six colonnes de tractions, et tout doit tenir sans défiler. */
   .grille thead th{font-size:.68rem;padding:4px 2px}

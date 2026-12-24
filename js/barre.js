@@ -7,10 +7,10 @@ const BARRE_POMPES = 3;   // minimum de cases de pompes par jour (1 case = 1 sé
 const BARRE_MAX = 20;     // au-delà, la ligne n'est plus lisible
 // La colonne s'allonge dès que la case la plus à droite de la semaine est cochée,
 // pour qu'il reste toujours une case libre. Toutes les cellules d'une colonne gardent la même largeur.
-function nbCases(semaine, k) {
+function nbCases(semaine, k, mini) {
   let m = 0;
   semaine.forEach(d => { const c = cellule(d, k).c; for (let i = 0; i < c.length; i++) if (c[i]) m = Math.max(m, i + 1); });
-  return Math.min(BARRE_MAX, Math.max(BARRE_CASES, m + 1));
+  return Math.min(BARRE_MAX, Math.max(mini || BARRE_CASES, m + 1));
 }
 function nbPompes(semaine) {
   let m = 0;
@@ -44,8 +44,9 @@ const BARRE_NIVEAUX = {
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
-      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: ''},
-      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: 'Pieds à la barre'}]
+      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: '1 case = 10', lot: 10, min: 3},
+      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: 'Pieds à la barre'},
+      {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: '1 case = 5', lot: 5, min: 3}]
   }
 };
 
@@ -130,10 +131,20 @@ function bilanSemaine(lundi) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(lundi, i);
     if (!barreJours[d]) continue;   // pas de jour créé : rien à compter, et on n'en crée pas.
-    cols.forEach(c => cellule(d, c.k).c.forEach(v => { if (v) tractions++; }));
+    cols.forEach(c => cellule(d, c.k).c.forEach(v => { if (v) tractions += c.lot || 1; }));
     (jourDe(d).pompes || []).forEach(v => { if (v != null) pompes += +v || 0; });
   }
   return {tractions, pompes};
+}
+
+function bilanHtml() {
+  const ici = bilanSemaine(barreLundi), avant = bilanSemaine(addDays(barreLundi, -7));
+  return `<strong>${ici.tractions}</strong> tractions · <strong>${ici.pompes}</strong> pompes<span class="meta">${
+    avant.tractions || avant.pompes ? ` — semaine précédente : ${avant.tractions} · ${avant.pompes}` : ''}</span>`;
+}
+function majBilan() {
+  const p = document.querySelector('#viewBarre .bilan');
+  if (p) p.innerHTML = bilanHtml();
 }
 
 function barreHtml() {
@@ -144,9 +155,8 @@ function barreHtml() {
   if (!barreLundi) barreLundi = lundiDe(todayStr());
   const cols = colonnes(), today = todayStr();
   const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
-  const cases = {}; cols.forEach(c => cases[c.k] = nbCases(semaine, c.k));
+  const cases = {}; cols.forEach(c => cases[c.k] = nbCases(semaine, c.k, c.min));
   const pompes = nbPompes(semaine);
-  const ici = bilanSemaine(barreLundi), avant = bilanSemaine(addDays(barreLundi, -7));
 
   return `<section class="carte carnet">
     <div class="barrehead">
@@ -165,7 +175,7 @@ function barreHtml() {
       </span>
     </div>
 
-    <div class="grillewrap"><div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
+    <div class="grillewrap"><div class="grille${cols.length > 5 ? ' serre' : ''}" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
           ${cols.map(c => `<th scope="col">${c.haut ? `<small>${esc(c.haut)}</small>` : ''}${esc(c.milieu)}${c.bas ? `<span>${esc(c.bas)}</span>` : ''}</th>`).join('')}
@@ -182,8 +192,7 @@ function barreHtml() {
         </tbody>
       </table>
     </div></div>
-    <p class="bilan"><strong>${ici.tractions}</strong> tractions · <strong>${ici.pompes}</strong> pompes<span class="meta">${
-      avant.tractions || avant.pompes ? ` — semaine précédente : ${avant.tractions} · ${avant.pompes}` : ''}</span></p>
+    <p class="bilan">${bilanHtml()}</p>
     <p class="meta mini">Appuie sur une case pour la cocher, et entre deux cases pour les relier quand elles sont faites d’affilée.
       <span class="portrait-seul">Tourne ton téléphone pour voir tout le tableau d’un coup.</span></p>
   </section>`;
@@ -229,7 +238,8 @@ function majCellule(strip) {
 function appliquer(strip) {
   const [d, k] = strip.dataset.cell.split('|');
   const semaine = Array.from({length: 7}, (_, i) => addDays(barreLundi, i));
-  if (nbCases(semaine, k) === strip.querySelectorAll('.case').length) majCellule(strip);
+  const col = colonnes().find(c => c.k === k);
+  if (nbCases(semaine, k, col && col.min) === strip.querySelectorAll('.case').length) { majCellule(strip); majBilan(); }
   else renderBarre();
   sauverJour(d);
 }
