@@ -36,6 +36,15 @@ const BARRE_NIVEAUX = {
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
       {k: 'pron_e', haut: 'Élastique', milieu: 'Pronation', bas: 'Montée'},
       {k: 'sup_e',  haut: 'Élastique', milieu: 'Supination', bas: 'Montée'}]
+  },
+  // Niveau 3 : plus d'élastique du tout. Les montées d'abord, les descentes ensuite, puis les dips.
+  3: {
+    cols: [
+      {k: 'pron_m', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Montée'},
+      {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
+      {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
+      {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
+      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: ''}]
   }
 };
 
@@ -47,7 +56,7 @@ const niv = () => BARRE_NIVEAUX[barreProfil.niveau] || BARRE_NIVEAUX[1];
 // Une même colonne ne veut pas dire la même chose d'un niveau à l'autre (au niveau 2, la
 // descente se fait sans élastique) : chaque niveau a donc ses propres cases. Le niveau 1 garde
 // les clés d'origine, pour ne rien perdre de ce qui a déjà été coché.
-const cleCol = k => barreProfil.niveau === 2 ? 'n2_' + k : k;
+const cleCol = k => barreProfil.niveau === 1 ? k : 'n' + barreProfil.niveau + '_' + k;
 const colonnes = () => niv().cols.map(c => Object.assign({}, c, {k: cleCol(c.k)}));
 const lundiDe = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const jolieDate = (d, opt) => new Intl.DateTimeFormat('fr-FR', opt || {day: 'numeric', month: 'short'}).format(new Date(d + 'T12:00:00'));
@@ -142,7 +151,7 @@ function barreHtml() {
     <div class="barrehead">
       <h3>Tractions &amp; pompes</h3>
       <div class="nivsel" role="group" aria-label="Niveau">
-        ${[1, 2].map(x => `<button type="button" class="fchip" data-barre="niveau" data-n="${x}" aria-pressed="${barreProfil.niveau === x}">Niv. ${x}</button>`).join('')}
+        ${[1, 2, 3].map(x => `<button type="button" class="fchip" data-barre="niveau" data-n="${x}" aria-pressed="${barreProfil.niveau === x}">Niv. ${x}</button>`).join('')}
       </div>
     </div>
     <div class="barrehead sem">
@@ -158,7 +167,7 @@ function barreHtml() {
     <div class="grillewrap"><div class="grille" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
-          ${cols.map(c => `<th scope="col"><small>${esc(c.haut)}</small>${esc(c.milieu)}${c.bas ? `<span>${esc(c.bas)}</span>` : ''}</th>`).join('')}
+          ${cols.map(c => `<th scope="col">${c.haut ? `<small>${esc(c.haut)}</small>` : ''}${esc(c.milieu)}${c.bas ? `<span>${esc(c.bas)}</span>` : ''}</th>`).join('')}
           <th scope="col" class="pcol"><small>1 case = 1 série</small>Pompes<span>Note le nombre</span></th></tr></thead>
         <tbody>
           ${semaine.map(d => `<tr${d === today ? ' class="auj"' : ''}>
