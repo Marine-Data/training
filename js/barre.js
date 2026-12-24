@@ -44,9 +44,9 @@ const BARRE_NIVEAUX = {
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
-      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: '1 case = 10', lot: 10, min: 3},
-      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: '1 case = 5', lot: 5, min: 3},
-      {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: 'Les 2 prises · 1 case = 5', lot: 5}]
+      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: ''},
+      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: 'Pieds à la barre'},
+      {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: 'Les 2 prises'}]
   }
 };
 
@@ -131,7 +131,7 @@ function bilanSemaine(lundi) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(lundi, i);
     if (!barreJours[d]) continue;   // pas de jour créé : rien à compter, et on n'en crée pas.
-    cols.forEach(c => cellule(d, c.k).c.forEach(v => { if (v) tractions += c.lot || 1; }));
+    cols.forEach(c => cellule(d, c.k).c.forEach(v => { if (v) tractions++; }));
     (jourDe(d).pompes || []).forEach(v => { if (v != null) pompes += +v || 0; });
   }
   return {tractions, pompes};
@@ -175,7 +175,7 @@ function barreHtml() {
       </span>
     </div>
 
-    <div class="grillewrap"><div class="grille${cols.length > 5 ? ' serre' : ''}" tabindex="0" role="region" aria-label="Tableau de la semaine">
+    <div class="grillewrap"><div class="grille${cols.length === 6 ? ' serre' : ''}" tabindex="0" role="region" aria-label="Tableau de la semaine">
       <table>
         <thead><tr><th scope="col" class="jcol">Jour</th>
           ${cols.map(c => `<th scope="col">${c.haut ? `<small>${esc(c.haut)}</small>` : ''}${esc(c.milieu)}${c.bas ? `<span>${esc(c.bas)}</span>` : ''}</th>`).join('')}
