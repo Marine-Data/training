@@ -46,7 +46,7 @@ const BARRE_NIVEAUX = {
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
       {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: '1 case = 10', lot: 10, min: 3},
       {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: '1 case = 5', lot: 5, min: 3},
-      {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: '1 case = 5', lot: 5, min: 3}]
+      {k: 'elast',  haut: 'Élastique', milieu: 'Montées', bas: 'Les 2 prises · 1 case = 5', lot: 5}]
   }
 };
 
