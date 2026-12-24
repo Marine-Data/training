@@ -44,7 +44,8 @@ const BARRE_NIVEAUX = {
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
       {k: 'sup_d',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Descente lente'},
-      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: ''}]
+      {k: 'dips',   haut: 'Sans aide', milieu: 'Dips', bas: ''},
+      {k: 'ttb',    haut: 'Suspendue', milieu: 'Toes to bar', bas: 'Pieds à la barre'}]
   }
 };
 
