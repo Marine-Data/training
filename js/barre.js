@@ -40,6 +40,7 @@ const BARRE_NIVEAUX = {
   // Niveau 3 : plus d'élastique du tout. Les montées d'abord, les descentes ensuite, puis les dips.
   3: {
     cols: [
+      {k: 'scap',   haut: 'Suspendue', milieu: 'Scapulaires', bas: '1 case = 5', lot: 5, min: 3},
       {k: 'pron_m', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Montée'},
       {k: 'sup_m',  haut: 'Sans élastique', milieu: 'Supination', bas: 'Montée'},
       {k: 'pron_d', haut: 'Sans élastique', milieu: 'Pronation', bas: 'Descente lente'},
