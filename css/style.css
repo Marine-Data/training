@@ -507,7 +507,7 @@ details.desc>p{margin:0}
 .grille thead th small,.grille thead th span{display:block;font-weight:400;color:var(--encre-douce);white-space:normal}
 .grille thead th small{font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
 .grille thead th span{font-size:.7rem}
-.grille .jcol{position:sticky;left:0;z-index:2;background:var(--papier);text-align:left;padding:6px 8px;
+.grille .jcol{position:sticky;left:0;z-index:2;background:var(--papier);text-align:left;padding:6px 6px;
   font-weight:700;text-transform:capitalize;white-space:nowrap;box-shadow:1px 0 0 var(--encre)}
 .grille thead .jcol{background:var(--trame);z-index:3}
 .grille tr.auj .jcol{background:var(--electrique);color:#fff}
@@ -553,8 +553,8 @@ input.pompe:focus-visible{outline:2px solid var(--electrique);outline-offset:-2p
 .grille .jcol .long{display:none}
 .portrait-seul{display:inline}
 @media (min-width:640px),(orientation:landscape){
-  .grille .jcol .court{display:none}
-  .grille .jcol .long{display:inline}
+  .grille .jcol .court{display:inline}
+  .grille .jcol .long{display:none}
   .portrait-seul{display:none}
 }
 /* Paysage : le tableau sort de la carte et prend toute la largeur de l'écran */
@@ -571,5 +571,5 @@ input.pompe:focus-visible{outline:2px solid var(--electrique);outline-offset:-2p
   /* Serré : au niveau 2 il y a six colonnes de tractions, et tout doit tenir sans défiler. */
   .grille thead th{font-size:.68rem;padding:4px 1px}
   .grille tbody td{padding:4px 1px}
-  .grille .jcol{padding:4px 5px}
+  .grille .jcol{padding:4px 4px}
 }
